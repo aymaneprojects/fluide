@@ -23,6 +23,9 @@ internal static class Captures
             f.Exemple.Visibility = Visibility.Visible;
             f.Show();
             var moteur = new Moteur(regles);
+            f.MontrerGuide();
+            Prendre(f, dossier, "0-guide");
+            f.OngletDirect.IsChecked = true;
             Prendre(f, dossier, "1-accueil-sans-fps");
 
             var jeu = new Jeu(1, "jeu.exe", "Jeu d'exemple");

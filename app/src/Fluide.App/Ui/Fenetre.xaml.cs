@@ -74,6 +74,7 @@ public partial class Fenetre : Window
             return IntPtr.Zero;
         });
         Afficher(_etat);
+        if (_sonde is not null && !_reglages.GuideVu) MontrerGuide();
     }
 
     private void Raccourci()
@@ -93,25 +94,31 @@ public partial class Fenetre : Window
         var d = e.Dernier;
         var enTest = e.Test != PhaseTest.Aucun;
 
-        VFps.Text = s.Nombre > 0 ? N(s.FpsMoyen) : "–";
-        VBas.Text = s.Nombre >= 100 ? N(s.UnPourcentBas) : "–";
-        VCarte.Text = Pc(r?.Carte ?? d?.Carte);
-        VCpu.Text = Pc(r?.CoeurMax ?? d?.CoeurMax);
-        LCpu.Text = (r?.ProcesseurTotal ?? d?.ProcesseurTotal) is { } t ? $"cœur max ({N(t)} % total)" : "cœur max";
-        VVram.Text = Pc(r?.VramPourcent ?? d?.VramPourcent);
-        VRam.Text = d?.RamUtiliseeGo is { } u ? u.ToString("0.0", Fr) : "–";
-        LRam.Text = d?.RamTotaleGo is { } tot ? $"sur {N(tot)} Go de RAM" : "RAM";
         var net = StatsReseau.Calculer(e.Mesures.Releves.Select(x => x.Internet));
-        VPing.Text = net is null ? "–" : $"{N(net.MedianeMs)} ms";
-        LPing.Text = net is null ? "ping internet" : $"ping, {net.PertesPourcent.ToString("0.#", Fr)} % perdus";
+        var verdict = e.Jeu is null || !e.FpsActifs || s.Nombre == 0 ? null : _moteur.Analyser(e.Mesures, 10).Principal;
+        bool Ici(params Cause[] c) => verdict is { } v && c.Contains(v.Cause);
+
+        VFps.Montrer(s.Nombre > 0 ? N(s.FpsMoyen) : "–", s.Nombre > 0 ? 100 * s.FpsMoyen / e.Mesures.ObjectifFps : null, Ici(Cause.FpsLimites));
+        VBas.Montrer(s.Nombre >= 100 ? N(s.UnPourcentBas) : "–", s.Nombre >= 100 ? 100 * s.UnPourcentBas / e.Mesures.ObjectifFps : null);
+        double? carte = r?.Carte ?? d?.Carte, coeur = r?.CoeurMax ?? d?.CoeurMax, vram = r?.VramPourcent ?? d?.VramPourcent;
+        VCarte.Montrer(Pc(carte), carte, Ici(Cause.CarteGraphique));
+        VVram.Montrer(Pc(vram), vram, Ici(Cause.MemoireVideo));
+        VCpu.Montrer(Pc(coeur), coeur, Ici(Cause.Processeur));
+        VCpu.ToolTip = (r?.ProcesseurTotal ?? d?.ProcesseurTotal) is { } t ? $"Le cœur le plus chargé. Processeur au total : {N(t)} %." : null;
+        VRam.Montrer(d?.RamUtiliseeGo is { } u ? u.ToString("0.0", Fr) : "–", d?.RamPourcent, Ici(Cause.Ram));
+        VRam.Libelle = d?.RamTotaleGo is { } tot ? $"sur {N(tot)} Go RAM" : "RAM";
+        VPing.Montrer(net is null ? "–" : $"{N(net.MedianeMs)} ms", null, Ici(Cause.Reseau));
+        VPing.Libelle = net is null ? "ping" : $"{net.PertesPourcent.ToString("0.#", Fr)} % perdus";
 
         BandeDirect.Montrer(e.Mesures.Images, _regles);
         LegendeDirect.Text = s.Nombre == 0 ? "Chaque barre est une image du jeu. Une barre qui dépasse, c'est une saccade."
             : $"{Saccades(s)} sur les {N(s.DureeSecondes)} dernières secondes de jeu.";
 
-        (TitreDirect.Text, ResumeDirect.Text) = Phrase(e, s);
+        var (titre, resume) = Phrase(e, s, verdict);
+        (TitreDirect.Text, ResumeDirect.Text) = (Titre(titre), resume);
+        if (PageDirect.Visibility == Visibility.Visible) Eclairer(enTest ? null : verdict?.Cause);
         BoutonAnnuler.Visibility = enTest ? Visibility.Visible : Visibility.Collapsed;
-        BoutonTest.Content = !e.FpsActifs ? "Activer les FPS" : enTest ? $"Encore {Math.Max(0, Math.Ceiling(Sonde.DureeTest - e.SecondesTest)):0} s" : "Tester 60 secondes";
+        BoutonTest.Content = !e.FpsActifs ? "ACTIVER LES FPS" : enTest ? $"ENCORE {Math.Max(0, Math.Ceiling(Sonde.DureeTest - e.SecondesTest)):0} S" : "TESTER 60 SECONDES";
         BoutonTest.IsEnabled = !enTest && (!e.FpsActifs || e.Jeu is not null);
         AideTest.Text = !e.FpsActifs ? "Windows va te demander ton accord. Fluide lit les images que Windows compte déjà, sans toucher au jeu."
             : enTest ? "Un son te prévient à la fin."
@@ -119,15 +126,14 @@ public partial class Fenetre : Window
             : e.Jeu is null ? "" : _raccourci is null ? "" : $"En jeu, tu peux aussi appuyer sur {_raccourci}.";
     }
 
-    private (string, string) Phrase(Etat e, StatsImages s)
+    private (string, string) Phrase(Etat e, StatsImages s, Verdict? v)
     {
         if (e.Test == PhaseTest.AttendLeJeu) return ("Retourne dans ton jeu.", "Le test avance seulement quand le jeu est devant.");
         if (e.Test == PhaseTest.EnCours) return ("Joue normalement.", $"On mesure depuis {N(e.SecondesTest)} secondes.");
-        if (e.Jeu is null) return ("Lance ton jeu, on s'occupe du reste.", "Si Fluide ne le reconnaît pas, choisis-le en haut à droite.");
+        if (e.Jeu is null) return ("Lance ton jeu, on s'occupe du reste.", "Si Fluide ne le reconnaît pas, choisis-le dans la liste au-dessus.");
         if (!e.FpsActifs) return ("Il manque la mesure des FPS.", e.ErreurFps ?? "Active-la pour savoir ce qui coince.");
         if (s.Nombre == 0) return ("On attend les premières images.", e.AuPremierPlan ? "Si rien n'arrive, ce jeu utilise peut-être un mode qu'on ne sait pas mesurer." : "Retourne dans ton jeu quelques secondes.");
-        var v = _moteur.Analyser(e.Mesures, 10).Principal;
-        if (v.Cause == Cause.DonneesInsuffisantes) return ("On regarde…", "Joue encore quelques secondes.");
+        if (v is null || v.Cause == Cause.DonneesInsuffisantes) return ("On regarde…", "Joue encore quelques secondes.");
         return (v.Titre, v.Resume + (v.Cause == Cause.ToutVaBien ? "" : " Fais un test pour en être plus sûr."));
     }
 
@@ -203,6 +209,24 @@ public partial class Fenetre : Window
         catch (Exception e) when (e is IOException or UnauthorizedAccessException) { Journal.Ecrire(e); }
     }
 
+    /// <summary>Le halo suit le verdict : ambre seulement si quelque chose coince.</summary>
+    private void Eclairer(Cause? c) => Halo.Allumer((Brush)FindResource(c is null or Cause.ToutVaBien or Cause.DonneesInsuffisantes ? "Lagon" : "Ambre"));
+
+    internal void MontrerGuide()
+    {
+        if (_raccourci is not null) GuideTest.Text = $"Clique sur le bouton, ou appuie sur {_raccourci} en jeu. Un son au début, un son à la fin.";
+        OngletDirect.IsChecked = OngletTests.IsChecked = OngletApplis.IsChecked = OngletPc.IsChecked = false;
+        Montrer(PageGuide);
+    }
+
+    private void RevoirGuide(object o, RoutedEventArgs a) => MontrerGuide();
+
+    private void FermerGuide(object o, RoutedEventArgs a)
+    {
+        Regler(_reglages with { GuideVu = true });
+        OngletDirect.IsChecked = true;
+    }
+
     // ---------------------------------------------------------------- Résultat
 
     private void FinDuTest(TestFini t)
@@ -225,7 +249,7 @@ public partial class Fenetre : Window
         var d = t.Diagnostic ?? new(new() { Titre = "Ce test n'a pas de verdict." }, []);
         var v = d.Principal;
         EnteteResultat.Text = $"{t.Jeu}, {Date(t)}, objectif {t.ObjectifFps} FPS";
-        TitreResultat.Text = v.Titre;
+        TitreResultat.Text = Titre(v.Titre);
         ResumeResultat.Text = v.Resume;
         ConfianceResultat.Text = "Confiance : " + v.Confiance switch { Confiance.Elevee => "élevée", Confiance.Moyenne => "moyenne", _ => "faible" };
         AlerteResultat.Text = alerte ?? "";
@@ -242,12 +266,13 @@ public partial class Fenetre : Window
         if (avant is not null)
         {
             var c = Comparaison.Entre(avant, t);
-            TitreAvant.Text = $"{c.Titre} Comparé à ton test du {Date(avant)}";
+            TitreAvant.Text = $"{Titre(c.Titre)} Comparé à ton test du {Date(avant)}";
             DetailAvant.Text = c.Detail;
         }
         PageResultat.ScrollToTop();
         OngletDirect.IsChecked = OngletTests.IsChecked = OngletApplis.IsChecked = OngletPc.IsChecked = false;
         Montrer(PageResultat);
+        Eclairer(v.Cause);
     }
 
     // ---------------------------------------------------------------- Mes tests
@@ -270,7 +295,7 @@ public partial class Fenetre : Window
         if (paire.Count != 2) return;
         var (a, b) = (paire[0], paire[1]);
         var c = Comparaison.Entre(a, b);
-        TitreComparaison.Text = c.Titre;
+        TitreComparaison.Text = Titre(c.Titre);
         DetailComparaison.Text = c.Detail;
         (LibelleAvant.Text, LibelleApres.Text) = ($"Avant, {Date(a)}", $"Après, {Date(b)}");
         (ChiffresAvant.Text, ChiffresApres.Text) = (Chiffres(a), Chiffres(b));
@@ -391,8 +416,9 @@ public partial class Fenetre : Window
 
     private void Montrer(UIElement page)
     {
-        foreach (var p in new UIElement[] { PageDirect, PageResultat, PageTests, PageApplis, PagePc }) p.Visibility = Voir(p == page);
+        foreach (var p in new UIElement[] { PageGuide, PageDirect, PageResultat, PageTests, PageApplis, PagePc }) p.Visibility = Voir(p == page);
         if (page != PageApplis) _tourApplis.Stop();
+        Eclairer(null);
     }
 
     private Task<bool> Demander(string titre, string texte, string? oui, string non = "Annuler")
@@ -418,6 +444,7 @@ public partial class Fenetre : Window
     // ---------------------------------------------------------------- Textes
 
     private static string N(double v) => Math.Round(v).ToString("0", Fr);
+    private static string Titre(string s) => s.ToUpper(Fr);
     private static string Pc(double? v) => v is { } x ? $"{N(x)} %" : "–";
     private static Visibility Voir(bool b) => b ? Visibility.Visible : Visibility.Collapsed;
     private static string Date(TestEnregistre t) => t.DateUtc.ToLocalTime().ToString("d MMMM 'à' HH:mm", Fr);

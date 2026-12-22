@@ -4,7 +4,7 @@
 
 > « Joue une minute. On te dit ce qui coince. »
 
-**Où on en est :** une première version (0.1.0) existe et s'installe. Elle n'a pas encore été essayée avec de vrais jeux ni avec leurs anti-triches. Les entretiens et les diagnostics à la main restent à faire.
+**Où on en est :** une première version (0.2.0) existe et s'installe. Elle n'a pas encore été essayée avec de vrais jeux ni avec leurs anti-triches. Les entretiens et les diagnostics à la main restent à faire.
 
 ## Par où commencer
 

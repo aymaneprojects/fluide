@@ -55,6 +55,7 @@ public sealed record Reglages
     public int ObjectifFps { get; init; } = 60;
     /// <summary>Demander les droits administrateur au démarrage pour mesurer les FPS.</summary>
     public bool MesurerFpsAuDemarrage { get; init; }
+    public bool GuideVu { get; init; }
     /// <summary>Exécutables que le joueur a désignés comme des jeux.</summary>
     public IReadOnlyList<string> Jeux { get; init; } = Array.Empty<string>();
     /// <summary>Exécutables pris pour des jeux par erreur, signalés par le joueur.</summary>

@@ -1,10 +1,10 @@
 # L'application Fluide
 
-Version 0.1.0, pour Windows 10 (à jour) et Windows 11, 64 bits.
+Version 0.2.0, pour Windows 10 (à jour) et Windows 11, 64 bits.
 
 ## Installer
 
-1. Télécharge `Fluide-Installation-0.1.0.exe`. Il est dans les résultats de l'action [Windows](https://github.com/aymaneprojects/fluide/actions/workflows/windows.yml), dans l'archive « fluide ».
+1. Télécharge `Fluide-Installation-0.2.0.exe`. Il est dans les résultats de l'action [Windows](https://github.com/aymaneprojects/fluide/actions/workflows/windows.yml), dans l'archive « fluide ».
 2. Double-clique dessus. L'installateur n'est pas signé : Windows affiche « Windows a protégé votre ordinateur ». Clique sur **Informations complémentaires**, puis **Exécuter quand même**.
 3. Accepte la demande de Windows, puis clique sur **Installer**.
 
