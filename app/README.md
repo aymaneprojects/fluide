@@ -15,7 +15,7 @@ Pour l'enlever : Paramètres > Applications > Fluide > Désinstaller.
 ## Utiliser
 
 1. Ouvre Fluide et clique sur **Activer les FPS**. Windows demande ton accord : c'est lui qui compte les images, et il réserve cette lecture aux administrateurs.
-2. Lance ton jeu. S'il n'est pas reconnu, choisis-le en haut à droite.
+2. Lance ton jeu. S'il n'est pas reconnu, choisis-le dans la liste « Jeu ».
 3. Clique sur **Tester 60 secondes** ou appuie sur **Ctrl + Alt + T** en jeu. Un son marque le début et la fin.
 4. Lis le verdict, fais la première action, puis refais le test : Fluide te dit si c'est mieux, pareil ou pire.
 
