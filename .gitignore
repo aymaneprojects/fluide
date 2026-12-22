@@ -1,0 +1,18 @@
+# Notes brutes, contacts, inscrits : jamais dans ce repo public
+prive/
+
+# Secrets
+.env
+.env.*
+*.pem
+*.key
+
+# Fichiers générés
+node_modules/
+bin/
+obj/
+__pycache__/
+
+# Système
+.DS_Store
+Thumbs.db
