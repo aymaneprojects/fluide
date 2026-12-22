@@ -15,8 +15,8 @@
     <ControlTemplate><Rectangle Margin="-3" RadiusX="8" RadiusY="8" Stroke="{StaticResource Craie}" StrokeThickness="2"/></ControlTemplate>
   </Setter.Value></Setter></Style>
 
+  <!-- Pas de couleur ici : elle s'imposerait au texte des boutons et des onglets. -->
   <Style TargetType="TextBlock">
-    <Setter Property="Foreground" Value="{StaticResource Craie}"/>
     <Setter Property="TextWrapping" Value="Wrap"/>
   </Style>
   <Style x:Key="Discret" TargetType="TextBlock">

@@ -45,16 +45,26 @@ Function Ouvrir
   Exec '"$WINDIR\explorer.exe" "$INSTDIR\Fluide.exe"'
 FunctionEnd
 
+; Fluide.exe ne s'ouvre en écriture que s'il ne tourne pas. On laisse 5 s à une fermeture en cours.
 !macro AttendreFermeture un
 Function ${un}AttendreFermeture
   encore:
-  FindWindow $0 "" "Fluide"
-  StrCmp $0 0 fini
+  StrCpy $1 0
+  essai:
+  IfFileExists "$INSTDIR\Fluide.exe" 0 fini
+  ClearErrors
+  FileOpen $0 "$INSTDIR\Fluide.exe" a
+  IfErrors 0 libre
+  IntOp $1 $1 + 1
+  Sleep 500
+  IntCmp $1 10 0 essai
   IfSilent 0 +3
     SetErrorLevel 2
     Abort
   MessageBox MB_RETRYCANCEL|MB_ICONINFORMATION "Fluide est ouvert. Ferme-le, puis clique sur Réessayer." IDRETRY encore
   Abort
+  libre:
+  FileClose $0
   fini:
 FunctionEnd
 !macroend

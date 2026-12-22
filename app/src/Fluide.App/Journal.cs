@@ -3,7 +3,8 @@ namespace Fluide.App;
 /// <summary>Journal d'erreurs local. Il n'est jamais envoyé.</summary>
 internal static class Journal
 {
-    public static readonly string Dossier = Path.Combine(Environment.GetFolderPath(Environment.SpecialFolder.LocalApplicationData), "Fluide");
+    /// <summary>Peut être celui d'un autre compte : voir la relance en administrateur.</summary>
+    public static string Dossier { get; set; } = Path.Combine(Environment.GetFolderPath(Environment.SpecialFolder.LocalApplicationData), "Fluide");
     private static readonly object Verrou = new();
     private static string? _derniere;
 

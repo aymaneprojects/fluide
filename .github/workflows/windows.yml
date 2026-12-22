@@ -58,6 +58,8 @@ jobs:
           "Fenêtre ouverte, $([math]::Round($p.WorkingSet64/1MB)) Mo"
           $d = Start-Process "$env:ProgramFiles\Fluide\Fluide.exe" -PassThru
           if (-not $d.WaitForExit(8000)) { throw "Deux Fluide en même temps" }
+          $i = Start-Process (Get-Item app/sortie/Fluide-Installation-*.exe).FullName /S -Wait -PassThru
+          if ($i.ExitCode -ne 2) { throw "L'installateur aurait dû refuser : Fluide est ouvert (code $($i.ExitCode))" }
           [void]$p.CloseMainWindow()
           if (-not $p.WaitForExit(10000)) { throw "Fluide ne se ferme pas" }
           if (Test-Path "$env:LOCALAPPDATA\Fluide\erreurs.log") { Get-Content "$env:LOCALAPPDATA\Fluide\erreurs.log"; throw "Erreurs au journal" }
@@ -68,10 +70,10 @@ jobs:
         run: |
           dotnet build app/tools/FauxJeu -c Release -v quiet
           gh release download v2.3.1 -R GameTechDev/PresentMon -p "PresentMon-*-x64.exe" -O presentmon.exe
-          $jeu = Start-Process app/tools/FauxJeu/bin/Release/net48/FauxJeu.exe "10","100","95","$pwd\verite.txt" -PassThru
+          $jeu = Start-Process app/tools/FauxJeu/bin/Release/net48/FauxJeu.exe "10","60","95","$pwd\verite.txt" -PassThru
           Start-Sleep 3
           $f = Start-Process "$env:ProgramFiles\Fluide\Fluide.exe" "--autotest","$pwd\fluide.json" -PassThru
-          if (Test-Path presentmon.exe) { Start-Process .\presentmon.exe "--process_name","FauxJeu.exe","--output_file","$pwd\presentmon.csv","--timed","60","--terminate_after_timed","--no_console_stats","--session_name","Reference" -NoNewWindow }
+          if (Test-Path presentmon.exe) { Start-Process .\presentmon.exe "--process_name","FauxJeu.exe","--output_file","$pwd\presentmon.csv","--timed","60","--terminate_after_timed","--no_console_stats","--no_track_display","--no_track_gpu","--no_track_input","--session_name","Reference" -NoNewWindow }
           [void]$f.WaitForExit(130000)
           [void]$jeu.WaitForExit(60000)
           Get-Content "$env:LOCALAPPDATA\Fluide\erreurs.log" -ErrorAction SilentlyContinue

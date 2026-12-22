@@ -100,6 +100,39 @@ public class Tests
         Assert.Equal(Cause.Reseau, Assert.Single(d.Autres).Cause);
     }
 
+    [Fact] public void CarteAFondAvecSaccadesEtObjectifAtteint()
+    {
+        var v = Analyser(Partie(120, Calme with { Carte = 99 }, 30)).Principal;
+        Assert.Equal(Cause.CarteGraphique, v.Cause);
+        Assert.Equal(Confiance.Faible, v.Confiance);
+        Assert.StartsWith("Limite les FPS à 100", v.Actions[0]);
+    }
+
+    [Fact] public void ProcesseurAFondAvecCarteChargee()
+    {
+        var v = Analyser(Partie(50, Calme with { Carte = 90, CoeurMax = 99, ProcesseurTotal = 95 })).Principal;
+        Assert.Equal(Cause.Processeur, v.Cause);
+        Assert.Equal(Confiance.Faible, v.Confiance);
+        Assert.DoesNotContain("qu'à", v.Preuves[0]);
+    }
+
+    [Fact] public void NeDitJamaisRienDeSatureSiCestFaux()
+    {
+        var v = Analyser(Partie(50, Calme with { RamUtiliseeGo = 15.5, VramUtiliseeGo = 9.95 })).Principal;
+        Assert.Equal(Cause.SansCauseClaire, v.Cause);
+        Assert.DoesNotContain(v.Preuves, p => p.Contains("ne sont pas saturés"));
+        Assert.Contains("RAM à 97 %", v.Preuves[1]);
+    }
+
+    [Fact] public void MauvaisReseauNeCachePasUnJeuTropLent()
+    {
+        Releve Net(int i, double carte) => Calme with { Carte = carte, Internet = new(i % 3 == 0 ? 120 : 25) };
+        Assert.Equal(Cause.CarteGraphique, Analyser(Partie(30, Calme, parSeconde: i => Net(i, 99))).Principal.Cause);
+        var d = Analyser(Partie(50, Calme, parSeconde: i => Net(i, 70)));
+        Assert.Equal(Cause.SansCauseClaire, d.Principal.Cause);
+        Assert.Equal(Cause.Reseau, Assert.Single(d.Autres).Cause);
+    }
+
     [Fact] public void SansCauseClaire()
     {
         var v = Analyser(Partie(120, Calme, 30)).Principal;
@@ -217,6 +250,11 @@ public class Tests
     [Theory]
     [InlineData("vgc", @"C:\Program Files\Riot Vanguard\vgc.exe", true)]
     [InlineData("EasyAntiCheat_EOS", @"C:\x\EasyAntiCheat_EOS.exe", true)]
+    [InlineData("GameMon.des", @"C:\x\GameMon.des", true)]
+    [InlineData("PnkBstrA", @"C:\x\PnkBstrA.exe", true)]
+    [InlineData("steamwebhelper", @"C:\Steam\steamwebhelper.exe", true)]
+    [InlineData("EADesktop", @"C:\EA\EADesktop.exe", true)]
+    [InlineData("msedgewebview2", @"C:\Edge\msedgewebview2.exe", true)]
     [InlineData("svchost", @"C:\Windows\System32\svchost.exe", true)]
     [InlineData("truc", @"C:\Windows\truc.exe", true)]
     [InlineData("inconnu", null, true)]

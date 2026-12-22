@@ -115,6 +115,7 @@ public partial class Fenetre : Window
         BoutonTest.IsEnabled = !enTest && (!e.FpsActifs || e.Jeu is not null);
         AideTest.Text = !e.FpsActifs ? "Windows va te demander ton accord. Fluide lit les images que Windows compte déjà, sans toucher au jeu."
             : enTest ? "Un son te prévient à la fin."
+            : e.Jeu is { AntiTriche: true } ? "Ce jeu a un anti-triche. Fluide ne touche pas au jeu, mais aucun éditeur ne l'a encore validé : essaie d'abord avec un compte secondaire."
             : e.Jeu is null ? "" : _raccourci is null ? "" : $"En jeu, tu peux aussi appuyer sur {_raccourci}.";
     }
 
@@ -160,6 +161,7 @@ public partial class Fenetre : Window
         var actuel = ChoixJeu.SelectedItem as LigneJeu;
         ChoixJeu.Items.Clear();
         if (actuel is not null) ChoixJeu.Items.Add(actuel);
+        if (actuel is { Pid: > 0 }) ChoixJeu.Items.Add(new LigneJeu(-1, actuel.Executable, $"{actuel.Nom} n'est pas un jeu"));
         foreach (var p in Process.GetProcesses())
             using (p)
             {
@@ -172,9 +174,18 @@ public partial class Fenetre : Window
 
     private void JeuChoisi(object o, SelectionChangedEventArgs a)
     {
-        if (_majJeu || !_pret || ChoixJeu.SelectedItem is not LigneJeu { Pid: > 0 } l) return;
+        if (_majJeu || !_pret || ChoixJeu.SelectedItem is not LigneJeu { Pid: not 0 } l) return;
+        var sans = StringComparer.OrdinalIgnoreCase;
+        List<string> avec(IReadOnlyList<string> x) => x.Union([l.Executable], sans).ToList();
+        List<string> moins(IReadOnlyList<string> x) => x.Except([l.Executable], sans).ToList();
+        if (l.Pid < 0)
+        {
+            _sonde?.Exclure(l.Executable);
+            Regler(_reglages with { Jeux = moins(_reglages.Jeux), PasDesJeux = avec(_reglages.PasDesJeux) });
+            return;
+        }
         _sonde?.Choisir(l.Pid, l.Executable);
-        Regler(_reglages with { Jeux = _reglages.Jeux.Union([l.Executable], StringComparer.OrdinalIgnoreCase).ToList() });
+        Regler(_reglages with { Jeux = avec(_reglages.Jeux), PasDesJeux = moins(_reglages.PasDesJeux) });
     }
 
     private void ObjectifChoisi(object o, SelectionChangedEventArgs a)
@@ -220,7 +231,7 @@ public partial class Fenetre : Window
         AlerteResultat.Text = alerte ?? "";
         AlerteResultat.Visibility = Voir(alerte is not null);
         BandeResultat.Montrer(t.Images.Select(x => (double)x).ToList(), _regles);
-        LegendeResultat.Text = t.Stats.Nombre == 0 ? "Aucune image mesurée." : $"{Chiffres(t)}. Pire image : {N(t.Stats.PireMs)} ms. FPS du jeu, sans les images ajoutées par la carte graphique.";
+        LegendeResultat.Text = t.Stats.Nombre == 0 ? "Aucune image mesurée." : $"{Chiffres(t)}. Pire image : {N(t.Stats.PireMs)} ms. Si le jeu fabrique des images en plus (DLSS, FSR), elles sont comptées.";
         Preuves.ItemsSource = v.Preuves;
         Actions.ItemsSource = v.Actions;
         BlocActions.Visibility = Voir(v.Actions.Count > 0);

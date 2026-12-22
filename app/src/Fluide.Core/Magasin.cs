@@ -31,7 +31,7 @@ public sealed class Magasin
         if (Guid.TryParseExact(t.Id, "N", out _)) File.Delete(Path.Combine(_tests, t.Id + ".json"));
     }
 
-    public Reglages Reglages() => Lire<Reglages>(_reglages) is { } r && r.Jeux is not null && r.ObjectifFps is >= 20 and <= 1000 ? r : new();
+    public Reglages Reglages() => Lire<Reglages>(_reglages) is { } r && r.Jeux is not null && r.PasDesJeux is not null && r.ObjectifFps is >= 20 and <= 1000 ? r : new();
 
     public void Enregistrer(Reglages r) => Ecrire(_reglages, r);
 
@@ -57,4 +57,6 @@ public sealed record Reglages
     public bool MesurerFpsAuDemarrage { get; init; }
     /// <summary>Exécutables que le joueur a désignés comme des jeux.</summary>
     public IReadOnlyList<string> Jeux { get; init; } = Array.Empty<string>();
+    /// <summary>Exécutables pris pour des jeux par erreur, signalés par le joueur.</summary>
+    public IReadOnlyList<string> PasDesJeux { get; init; } = Array.Empty<string>();
 }

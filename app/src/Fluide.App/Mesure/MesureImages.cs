@@ -154,7 +154,17 @@ internal sealed class MesureImages : IDisposable
         lock (_verrou)
         {
             var f = Principal(pid, periodes[0].Debut);
-            return f is null ? (new(), null) : (FiltreImages.Durees(f.Instants, periodes), f.Synchro is { } s ? s > 0 : null);
+            if (f is null) return (new(), null);
+            // Un jeu qui change de mode d'affichage recrée sa chaîne : on garde aussi celles qui la précèdent ou la suivent.
+            var principal = _flux.First(x => x.Value == f).Key;
+            var morceaux = new List<List<double>> { f.Instants };
+            foreach (var kv in _flux.Where(x => x.Key.Pid == pid && x.Key.Api == principal.Api && x.Value != f && x.Value.Instants.Count > 0).OrderByDescending(x => x.Value.Instants.Count))
+            {
+                var l = kv.Value.Instants;
+                if (morceaux.All(m => l[l.Count - 1] < m[0] || l[0] > m[m.Count - 1])) morceaux.Add(l);
+            }
+            // Les durées sont calculées morceau par morceau : le changement de mode n'est pas compté comme une saccade.
+            return (morceaux.OrderBy(m => m[0]).SelectMany(m => FiltreImages.Durees(m, periodes)).ToList(), f.Synchro is { } s ? s > 0 : null);
         }
     }
 

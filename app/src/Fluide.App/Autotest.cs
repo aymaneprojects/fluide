@@ -11,7 +11,7 @@ internal static class Autotest
     public static void Lancer(string sortie, Regles regles, Action<int> fin)
     {
         var moi = Process.GetCurrentProcess();
-        var sonde = new Sonde(100, [], true);
+        var sonde = new Sonde(100, [], [], true);
         Etat? dernier = null;
         var chrono = Stopwatch.StartNew();
         double? detecte = null;

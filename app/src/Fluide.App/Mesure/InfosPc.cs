@@ -23,7 +23,8 @@ internal static class InfosPc
         Essayer(l, "Écran", Ecrans);
         Essayer(l, "Alimentation", () => [Alimentation()]);
         Essayer(l, "Espace disque", () => Disques(disquesDesJeux));
-        var amd = cartes.Any(c => c.EstAmd);
+        // Un Ryzen a souvent une puce AMD intégrée à côté d'une carte NVIDIA : seule la carte principale compte.
+        var amd = cartes.OrderByDescending(c => c.VramGo).FirstOrDefault()?.EstAmd == true;
         return new(l, amd, amd ? Radeon() : Array.Empty<ProfilRadeon>());
     }
 
@@ -35,7 +36,7 @@ internal static class InfosPc
             var r = f().ToList();
             l.AddRange(r.Count > 0 ? r : [new Controle(nom, "Non lu", Niveau.Info)]);
         }
-        catch (Exception e) when (e is ManagementException or COMException or IOException or UnauthorizedAccessException or InvalidOperationException)
+        catch (Exception e) when (e is ManagementException or COMException or IOException or UnauthorizedAccessException or InvalidOperationException or ArgumentException or FormatException or InvalidCastException)
         {
             Journal.Ecrire(e);
             l.Add(new(nom, "Non lu", Niveau.Info));
@@ -105,6 +106,13 @@ internal static class InfosPc
         if (Natif.PowerGetActiveScheme(IntPtr.Zero, out var p) != 0) return new("Alimentation", "Non lu", Niveau.Info);
         var g = Marshal.PtrToStructure<Guid>(p);
         Natif.LocalFree(p);
+        // Le curseur « Mode d'alimentation » de Windows 11 se pose par-dessus le plan classique.
+        try
+        {
+            if (Natif.PowerGetEffectiveOverlayScheme(out var mode) == 0 && mode == new Guid("961cc777-2547-4f9d-8174-7d86181b8a7a"))
+                return new("Alimentation", "Meilleure efficacité énergétique", Niveau.ACorriger, "Dans Paramètres > Système > Alimentation, choisis « Équilibré » ou « Meilleures performances ».");
+        }
+        catch (EntryPointNotFoundException) { } // Windows 10 ancien
         return g.ToString() switch
         {
             "a1841308-3541-4fab-bc81-f71556f20b4a" => new("Alimentation", "Économie d'énergie", Niveau.ACorriger, "Passe en mode « Utilisation normale » dans les options d'alimentation."),
@@ -131,7 +139,7 @@ internal static class InfosPc
     /// <summary>Fichier d'AMD, lu sans jamais y écrire. Absent ou illisible : la liste est vide.</summary>
     private static IReadOnlyList<ProfilRadeon> Radeon()
     {
-        var f = Path.Combine(Environment.GetFolderPath(Environment.SpecialFolder.LocalApplicationData), "AMD", "CN", "gmdb.blb");
+        var f = Path.Combine(Path.GetDirectoryName(Journal.Dossier)!, "AMD", "CN", "gmdb.blb");
         try
         {
             if (!File.Exists(f)) return Array.Empty<ProfilRadeon>();

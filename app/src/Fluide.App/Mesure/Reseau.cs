@@ -40,8 +40,11 @@ internal sealed class Reseau
     {
         try
         {
+            // L'interface que Windows prend pour aller sur internet, pas celle d'un VPN ou d'une machine virtuelle.
+            if (Natif.GetBestInterface(BitConverter.ToUInt32(Internet.GetAddressBytes(), 0), out var index) != 0) return null;
             return NetworkInterface.GetAllNetworkInterfaces()
-                .Where(i => i.OperationalStatus == OperationalStatus.Up && i.NetworkInterfaceType is not (NetworkInterfaceType.Loopback or NetworkInterfaceType.Tunnel))
+                .Where(i => i.OperationalStatus == OperationalStatus.Up && i.NetworkInterfaceType is not (NetworkInterfaceType.Loopback or NetworkInterfaceType.Tunnel)
+                    && i.Supports(NetworkInterfaceComponent.IPv4) && i.GetIPProperties().GetIPv4Properties()?.Index == index)
                 .SelectMany(i => i.GetIPProperties().GatewayAddresses).Select(g => g.Address)
                 .FirstOrDefault(a => a.AddressFamily == AddressFamily.InterNetwork && !a.Equals(IPAddress.Any));
         }

@@ -64,15 +64,23 @@ public sealed class Moteur
                 Resume = "Ton PC peut sans doute faire mieux, mais un réglage l'en empêche.",
                 Confiance = carte.Moyenne < _r.CarteLibrePourcent ? Confiance.Elevee : Confiance.Moyenne,
                 Preuves = Liste($"{N(s.Regularite * 100)} % des images ont presque la même durée",
-                    carte.Moyenne is { } c0 ? $"Ta carte graphique n'est utilisée qu'à {N(c0)} %" : null,
+                    carte.Moyenne is { } c0 ? UsageCarte(c0) : null,
                     m.SynchroVerticale == true ? "La synchro verticale est activée dans le jeu" : null),
                 Actions = ["Cherche une limite de FPS dans les réglages du jeu.",
                     m.SynchroVerticale == true ? "Désactive la synchro verticale." : "Regarde si la synchro verticale est activée.",
                     "Vérifie aussi la limite dans le logiciel de ta carte graphique."],
             });
 
-        if (fpsBas && carte.Moyenne >= _r.CartePourcent)
-            trouves.Add(new()
+        if (probleme && carte.Moyenne >= _r.CartePourcent)
+            trouves.Add(!fpsBas ? new()
+            {
+                // L'objectif est atteint : la carte à fond est une piste pour les saccades, pas une certitude.
+                Cause = Cause.CarteGraphique, Titre = "Ta carte graphique n'a plus de marge.",
+                Resume = "Ton objectif est atteint, mais elle est à fond, et ça peut créer des saccades.",
+                Confiance = Confiance.Faible,
+                Preuves = [$"Carte graphique utilisée à {N(carte.Moyenne!.Value)} %", symptome],
+                Actions = [$"Limite les FPS à {m.ObjectifFps} dans les réglages du jeu.", "Baisse la qualité des ombres si ça ne suffit pas.", "Refais le test pour vérifier."],
+            } : new()
             {
                 Cause = Cause.CarteGraphique, Titre = "Ta carte graphique est à fond.",
                 Resume = "Elle ne peut pas aller plus vite avec ces réglages.",
@@ -82,30 +90,27 @@ public sealed class Moteur
             });
 
         var coeurPlein = coeur.Moyenne >= _r.CoeurPourcent;
-        if (probleme && limite is null && carte.Moyenne < _r.CarteLibrePourcent && (coeurPlein || total.Moyenne >= _r.ProcesseurTotalPourcent))
+        if (probleme && limite is null && carte.Moyenne < _r.CartePourcent && (coeurPlein || total.Moyenne >= _r.ProcesseurTotalPourcent))
         {
             var noms = m.Applis.Where(a => a.Processeur >= 2).OrderByDescending(a => a.Processeur).Take(2).Select(a => a.Nom).ToList();
+            var carteLibre = carte.Moyenne < _r.CarteLibrePourcent;
+            var suite = carteLibre ? "la carte attend." : "et ta carte est déjà bien chargée.";
             trouves.Add(new()
             {
                 Cause = Cause.Processeur, Titre = "Ton processeur ralentit le jeu.",
-                Resume = coeurPlein ? $"Un cœur est à {N(coeur.Moyenne!.Value)} %, la carte attend." : "Il est presque à fond, la carte attend.",
-                Confiance = coeurPlein ? Niveau(coeur, x => x >= _r.CoeurPourcent) : Niveau(total, x => x >= _r.ProcesseurTotalPourcent),
-                Preuves = Liste($"Ta carte graphique n'est utilisée qu'à {N(carte.Moyenne!.Value)} %",
+                Resume = coeurPlein ? $"Un cœur est à {N(coeur.Moyenne!.Value)} %, {suite}" : $"Il est presque à fond, {suite}",
+                Confiance = !carteLibre ? Confiance.Faible : coeurPlein ? Niveau(coeur, x => x >= _r.CoeurPourcent) : Niveau(total, x => x >= _r.ProcesseurTotalPourcent),
+                Preuves = Liste(UsageCarte(carte.Moyenne!.Value),
                     coeurPlein ? $"Un cœur du processeur est à {N(coeur.Moyenne!.Value)} %" : $"Processeur utilisé à {N(total.Moyenne!.Value)} % au total", symptome),
                 Actions = [noms.Count > 0 ? $"Ferme {string.Join(" et ", noms)}, puis relance le test." : "Ferme les applis en fond, puis relance le test.",
                     "Baisse la distance d'affichage et la densité de foule.", "Refais le test pour vérifier."],
             });
         }
 
-        // Le réseau n'explique pas des images en retard : il n'est la cause principale que si les images vont bien.
-        if (Reseau(m) is { } reseau)
-        {
-            if (saccades) trouves.Add(reseau with { Confiance = Confiance.Faible });
-            else trouves.Insert(0, reseau);
-        }
-
-        if (trouves.Count == 0 || (saccades && trouves.All(v => v.Cause == Cause.Reseau)))
-            trouves.Insert(0, probleme ? SansCause(s, m, saccades, carte.Moyenne is null || coeur.Moyenne is null) : ToutVaBien(s, m));
+        if (probleme && trouves.Count == 0) trouves.Add(SansCause(s, m, saccades, carte.Moyenne, coeur.Moyenne, vram.Moyenne, ram.Moyenne));
+        // Le réseau n'explique ni des images en retard ni des FPS trop bas : il passe alors en second.
+        if (Reseau(m) is { } reseau) trouves.Add(reseau);
+        if (trouves.Count == 0) trouves.Add(ToutVaBien(s, m));
 
         // Plusieurs causes en même temps : on est moins sûr de la première.
         if (trouves.Count(v => v.Cause != Cause.Reseau) > 1 && trouves[0].Confiance == Confiance.Elevee)
@@ -144,16 +149,25 @@ public sealed class Moteur
         Actions = ["Relance le test et reste dans le jeu jusqu'au deuxième son."],
     };
 
-    private static Verdict SansCause(StatsImages s, Mesures m, bool saccades, bool mesureManquante) => new()
+    private string UsageCarte(double v) => v < _r.CarteLibrePourcent ? $"Ta carte graphique n'est utilisée qu'à {N(v)} %" : $"Carte graphique utilisée à {N(v)} %";
+
+    private Verdict SansCause(StatsImages s, Mesures m, bool saccades, double? carte, double? coeur, double? vram, double? ram)
     {
-        Cause = Cause.SansCauseClaire, Confiance = Confiance.Faible,
-        Titre = saccades ? "Le jeu saccade, mais on n'est pas sûr de la raison." : "Le jeu est trop lent, mais on n'est pas sûr de la raison.",
-        Resume = mesureManquante ? "Certaines mesures manquent sur ce PC." : "Rien n'est saturé. Ça peut venir du jeu lui-même.",
-        Preuves = [saccades ? Saccades(s) : $"{N(s.FpsMoyen)} FPS en moyenne pour un objectif de {m.ObjectifFps}",
-            mesureManquante ? "Carte ou processeur non mesuré" : "Carte, processeur et mémoire ne sont pas saturés"],
-        Actions = ["Ferme les applis en fond, puis refais le test.", "Désactive les options de ta carte graphique (génération d'images, anti-lag), puis refais le test.",
-            "Vérifie si d'autres joueurs ont le même souci : ça peut venir du jeu."],
-    };
+        var mesureManquante = carte is null || coeur is null;
+        // On ne dit « rien n'est saturé » que si c'est vrai.
+        var haut = Liste(vram >= _r.VramPourcent ? $"mémoire vidéo à {N(vram.Value)} %" : null, ram >= _r.RamPourcent ? $"RAM à {N(ram.Value)} %" : null,
+            coeur >= _r.CoeurPourcent ? $"un cœur du processeur à {N(coeur.Value)} %" : null);
+        return new()
+        {
+            Cause = Cause.SansCauseClaire, Confiance = Confiance.Faible,
+            Titre = saccades ? "Le jeu saccade, mais on n'est pas sûr de la raison." : "Le jeu est trop lent, mais on n'est pas sûr de la raison.",
+            Resume = mesureManquante ? "Certaines mesures manquent sur ce PC." : haut.Count > 0 ? "On a une piste, mais elle ne suffit pas à l'expliquer." : "Rien n'est saturé. Ça peut venir du jeu lui-même.",
+            Preuves = [saccades ? Saccades(s) : $"{N(s.FpsMoyen)} FPS en moyenne pour un objectif de {m.ObjectifFps}",
+                haut.Count > 0 ? "À surveiller : " + string.Join(", ", haut) : mesureManquante ? "Carte ou processeur non mesuré" : "Carte, processeur et mémoire ne sont pas saturés"],
+            Actions = ["Ferme les applis en fond, puis refais le test.", "Désactive les options de ta carte graphique (génération d'images, anti-lag), puis refais le test.",
+                "Vérifie si d'autres joueurs ont le même souci : ça peut venir du jeu."],
+        };
+    }
 
     private static Verdict ToutVaBien(StatsImages s, Mesures m) => new()
     {

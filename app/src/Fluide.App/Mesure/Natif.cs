@@ -62,6 +62,8 @@ internal static class Natif
     [DllImport("kernel32.dll", SetLastError = true)] public static extern bool TerminateProcess(IntPtr h, uint code);
     [DllImport("kernel32.dll")] public static extern bool GlobalMemoryStatusEx(ref EtatMemoire m);
     [DllImport("powrprof.dll")] public static extern uint PowerGetActiveScheme(IntPtr racine, out IntPtr guid);
+    [DllImport("powrprof.dll")] public static extern uint PowerGetEffectiveOverlayScheme(out Guid g);
+    [DllImport("iphlpapi.dll")] public static extern uint GetBestInterface(uint adresse, out uint index);
     [DllImport("kernel32.dll")] public static extern IntPtr LocalFree(IntPtr p);
 
     public static T? AvecProcessus<T>(int pid, Func<IntPtr, T?> f, uint droits = InfoLimitee)
