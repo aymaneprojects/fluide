@@ -28,3 +28,7 @@ Une ligne par décision prise. On n'efface pas une ancienne décision, on en ajo
 | Date | Décision | Raison |
 |---|---|---|
 | 22/12/2026 | Nom de travail : Fluide | Provisoire, à confirmer après BIZ-1 |
+| 22/12/2026 | Construire la V1 tout de suite, avec un installateur Windows, sans attendre les portes 1 à 3 | Demande d'Aymane, de A à Z, avec un fichier facile à installer. Les portes ne sont ni passées ni validées |
+| 22/12/2026 | Choix technique : C#, .NET Framework 4.8, WPF | Déjà présent dans Windows 11 et Windows 10 à jour : rien d'autre à installer, installateur de moins de 2 Mo |
+| 22/12/2026 | Choix technique : lire les événements d'images de Windows (ETW) directement, sans fournir PresentMon | Une seule appli, et on n'écoute que quatre types d'événements |
+| 22/12/2026 | Toutes les cartes sont acceptées ; la partie Radeon n'apparaît que sur AMD | Par défaut, comme prévu dans le dossier (8.3). D-3 reste à trancher par Aymane |

@@ -21,13 +21,13 @@
 | UTI-2 | 01 | Synthèse de 10 entretiens menés par Aymane | ORC-2, UTI-1 | `synthese-entretiens.md` | À faire |
 | UTI-3 | 01 | Méthode pour diagnostiquer un PC à la main | | `methode-diagnostic-manuel.md` | À faire |
 | UTI-4 | 01 | Bilan de 5 PC diagnostiqués à la main | ORC-2, UTI-3 | `bilan-diagnostics.md` | À faire |
-| MAR-1 | 02 | Concurrents et place de Fluide | | `concurrents.md` | À faire |
+| MAR-1 | 02 | Concurrents et place de Fluide | | `concurrents.md` | À valider |
 | MAR-2 | 02 | Plaintes publiques des joueurs sur le lag | | `plaintes-joueurs.md` | À faire |
-| MAR-3 | 02 | Prix pratiqués | MAR-1 | `prix.md` | À faire |
-| TEC-1 | 03 | Règles des anti-triches | | `anti-triche.md` | À faire |
-| TEC-2 | 03 | Prototype de mesure | ORC-1, TEC-1 | `prototype/` | À faire |
+| MAR-3 | 02 | Prix pratiqués | MAR-1 | `prix.md` | À valider |
+| TEC-1 | 03 | Règles des anti-triches | | `anti-triche.md` | À valider |
+| TEC-2 | 03 | Prototype de mesure | ORC-1, TEC-1 | `app/` (V1 complète, à la place du prototype) | À valider |
 | TEC-3 | 03 | Rapport de faisabilité | TEC-2 | `faisabilite.md` | À faire |
-| BIZ-1 | 06 | Disponibilité du nom | | `nom.md` | À faire |
+| BIZ-1 | 06 | Disponibilité du nom | | `nom.md` | À valider |
 
 **🚪 Porte 1 :** pas encore passée
 
@@ -41,7 +41,7 @@
 | DES-2 | 05 | Maquettes des écrans | PRO-1, PRO-2, DES-1 | `maquettes/` | À faire |
 | DES-3 | 05 | Bilan du test de compréhension mené par Aymane | DES-2 | `test-maquettes.md` | À faire |
 | BIZ-2 | 06 | Modèle économique | UTI-2, MAR-3 | `modele-economique.md` | À faire |
-| BIZ-3 | 06 | Règles et risques juridiques | TEC-1 | `juridique.md` | À faire |
+| BIZ-3 | 06 | Règles et risques juridiques | TEC-1 | `juridique.md` | À valider |
 
 **🚪 Porte 2 :** pas encore passée
 
@@ -56,6 +56,8 @@
 **🚪 Porte 3 :** pas encore passée
 
 ## Phase 4 : construire la V1
+
+**Ouverte le 22/12/2026 à la demande d'Aymane, sans attendre les portes 1 à 3** (voir le journal de `docs/decisions.md`). La V1 est dans [`app/`](app/README.md). Les entretiens, les diagnostics à la main et les essais en jeu restent à faire : elle ne les remplace pas.
 
 | Tâche | Agent | Quoi | Attend | Livrable | Statut |
 |---|---|---|---|---|---|

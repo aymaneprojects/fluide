@@ -4,12 +4,13 @@
 
 > « Joue une minute. On te dit ce qui coince. »
 
-**Où on en est :** phase d'idéation. On vérifie que le problème et la solution tiennent la route avant de construire l'application. Il n'y a pas encore de code.
+**Où on en est :** une première version (0.1.0) existe et s'installe. Elle n'a pas encore été essayée avec de vrais jeux ni avec leurs anti-triches. Les entretiens et les diagnostics à la main restent à faire.
 
 ## Par où commencer
 
 | Tu veux | Ouvre |
 |---|---|
+| Installer ou construire l'application | [app/README.md](app/README.md) |
 | Comprendre les étapes | [PLAN.md](PLAN.md) |
 | Voir qui fait quoi et où ça en est | [SUIVI.md](SUIVI.md) |
 | Comprendre le produit et la marque | [docs/dossier-projet.md](docs/dossier-projet.md) |
@@ -23,6 +24,7 @@ fluide/
 ├── PLAN.md                  Les étapes, les agents, les portes de décision
 ├── SUIVI.md                 L'état de chaque tâche
 ├── AGENTS.md                Les règles communes à tous les agents
+├── app/                     L'application Windows et son installateur
 ├── docs/
 │   ├── dossier-projet.md    Le problème, le produit, la marque, la technique
 │   ├── decisions.md         Décisions prises et à prendre

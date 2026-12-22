@@ -1,6 +1,6 @@
 #!/usr/bin/env bash
 # Construit l'installateur Windows, depuis Linux ou depuis Git Bash.
-# Il faut le SDK .NET 8 ou plus récent, et NSIS (makensis).
+# Il faut le SDK .NET 10, et NSIS (makensis).
 set -euo pipefail
 cd "$(dirname "$0")"
 version=$(sed -n 's:.*<Version>\(.*\)</Version>.*:\1:p' Directory.Build.props)
