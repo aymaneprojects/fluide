@@ -15,5 +15,5 @@ done
 cp "$src/Fluide.exe" "$src/Fluide.exe.config" "$src/regles.json" LICENCES-TIERCES.txt sortie/Fluide/
 (cd sortie/Fluide && for f in *; do printf 'Delete "$INSTDIR\\%s"\n' "$f"; done) > sortie/liste.nsh
 # Chemins relatifs au script NSIS : ils marchent sous Linux comme sous Windows.
-(cd installateur && makensis -V2 -INPUTCHARSET UTF8 -DVERSION="$version" -DSOURCE=../sortie/Fluide -DLISTE=../sortie/liste.nsh -DSORTIE="../sortie/Fluide-Installation-$version.exe" fluide.nsi)
+(cd installateur && makensis -V2 -INPUTCHARSET UTF8 -DVERSION="$version" '-DSOURCE=..\sortie\Fluide' '-DLISTE=..\sortie\liste.nsh' "-DSORTIE=..\\sortie\\Fluide-Installation-$version.exe" fluide.nsi)
 (cd sortie && sha256sum "Fluide-Installation-$version.exe" | tee "Fluide-Installation-$version.exe.sha256")
