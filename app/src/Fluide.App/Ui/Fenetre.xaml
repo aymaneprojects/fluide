@@ -1,0 +1,223 @@
+<Window x:Class="Fluide.App.Ui.Fenetre" xmlns="http://schemas.microsoft.com/winfx/2006/xaml/presentation" xmlns:x="http://schemas.microsoft.com/winfx/2006/xaml"
+        xmlns:ui="clr-namespace:Fluide.App.Ui" Title="Fluide" Width="1000" Height="720" MinWidth="820" MinHeight="600" WindowStartupLocation="CenterScreen"
+        Background="{StaticResource Encre}" FontFamily="{StaticResource Textes}" FontSize="15" UseLayoutRounding="True" TextOptions.TextFormattingMode="Ideal" Icon="/Assets/fluide.ico">
+  <DockPanel>
+    <!-- En-tête -->
+    <Border DockPanel.Dock="Top" Background="{StaticResource Ardoise}" Padding="24,12">
+      <DockPanel>
+        <StackPanel Orientation="Horizontal" VerticalAlignment="Center">
+          <Grid Width="29" Height="24" Margin="0,0,10,0" VerticalAlignment="Center">
+            <Rectangle HorizontalAlignment="Left" VerticalAlignment="Bottom" Width="4" Height="14" Fill="{StaticResource Lagon}"/>
+            <Rectangle HorizontalAlignment="Left" VerticalAlignment="Bottom" Width="4" Height="14" Margin="6,0,0,0" Fill="{StaticResource Lagon}"/>
+            <Rectangle HorizontalAlignment="Left" VerticalAlignment="Bottom" Width="4" Height="14" Margin="12,0,0,0" Fill="{StaticResource Lagon}"/>
+            <Rectangle HorizontalAlignment="Left" VerticalAlignment="Bottom" Width="4" Height="24" Margin="18,0,0,0" Fill="{StaticResource Lagon}"/>
+            <Rectangle HorizontalAlignment="Left" VerticalAlignment="Bottom" Width="4" Height="14" Margin="24,0,0,0" Fill="{StaticResource Lagon}"/>
+          </Grid>
+          <TextBlock Text="fluide" FontFamily="{StaticResource Chiffres}" FontSize="26" VerticalAlignment="Center"/>
+          <TextBlock x:Name="Exemple" Text="Données d'exemple" Style="{StaticResource Discret}" Margin="16,4,0,0" VerticalAlignment="Center" Visibility="Collapsed"/>
+        </StackPanel>
+        <StackPanel Orientation="Horizontal" HorizontalAlignment="Right" VerticalAlignment="Center">
+          <TextBlock Text="Jeu" Style="{StaticResource Discret}" VerticalAlignment="Center" Margin="0,0,8,0"/>
+          <ComboBox x:Name="ChoixJeu" Width="230" DropDownOpened="OuvrirChoixJeu" SelectionChanged="JeuChoisi" AutomationProperties.Name="Jeu mesuré"/>
+          <TextBlock Text="Objectif" Style="{StaticResource Discret}" VerticalAlignment="Center" Margin="20,0,8,0"/>
+          <ComboBox x:Name="ChoixObjectif" Width="110" SelectionChanged="ObjectifChoisi" AutomationProperties.Name="Objectif de FPS"/>
+        </StackPanel>
+      </DockPanel>
+    </Border>
+
+    <!-- Navigation -->
+    <Border DockPanel.Dock="Bottom" Background="{StaticResource Ardoise}" Padding="6,0">
+      <StackPanel Orientation="Horizontal">
+        <RadioButton x:Name="OngletDirect" Style="{StaticResource Onglet}" Content="En direct" GroupName="nav" IsChecked="True" Checked="ChangerPage"/>
+        <RadioButton x:Name="OngletTests" Style="{StaticResource Onglet}" Content="Mes tests" GroupName="nav" Checked="ChangerPage"/>
+        <RadioButton x:Name="OngletApplis" Style="{StaticResource Onglet}" Content="Applis en fond" GroupName="nav" Checked="ChangerPage"/>
+        <RadioButton x:Name="OngletPc" Style="{StaticResource Onglet}" Content="Mon PC" GroupName="nav" Checked="ChangerPage"/>
+      </StackPanel>
+    </Border>
+
+    <Grid>
+      <!-- En direct -->
+      <DockPanel x:Name="PageDirect" Margin="32,28,32,24">
+        <DockPanel DockPanel.Dock="Bottom" Margin="0,24,0,0">
+          <StackPanel DockPanel.Dock="Right" Orientation="Horizontal" VerticalAlignment="Center">
+            <Button x:Name="BoutonAnnuler" Content="Annuler" Click="AnnulerTest" Margin="0,0,12,0" Visibility="Collapsed"/>
+            <Button x:Name="BoutonTest" Style="{StaticResource Principal}" Content="Tester 60 secondes" Click="ActionPrincipale"/>
+          </StackPanel>
+          <TextBlock x:Name="AideTest" Style="{StaticResource Discret}" VerticalAlignment="Center" Margin="0,0,24,0"/>
+        </DockPanel>
+        <UniformGrid DockPanel.Dock="Bottom" Rows="1" Margin="0,24,0,0">
+          <StackPanel><TextBlock x:Name="VFps" Style="{StaticResource Verdict}" FontSize="28" Typography.NumeralAlignment="Tabular"/><TextBlock Text="FPS moyens" Style="{StaticResource Discret}"/></StackPanel>
+          <StackPanel><TextBlock x:Name="VBas" Style="{StaticResource Verdict}" FontSize="28" Typography.NumeralAlignment="Tabular"/><TextBlock Text="1 % bas" Style="{StaticResource Discret}" ToolTip="99 % des images s'affichent plus vite que cette valeur."/></StackPanel>
+          <StackPanel><TextBlock x:Name="VCarte" Style="{StaticResource Verdict}" FontSize="28" Typography.NumeralAlignment="Tabular"/><TextBlock Text="carte" Style="{StaticResource Discret}"/></StackPanel>
+          <StackPanel><TextBlock x:Name="VVram" Style="{StaticResource Verdict}" FontSize="28" Typography.NumeralAlignment="Tabular"/><TextBlock Text="mémoire vidéo" Style="{StaticResource Discret}"/></StackPanel>
+          <StackPanel><TextBlock x:Name="VCpu" Style="{StaticResource Verdict}" FontSize="28" Typography.NumeralAlignment="Tabular"/><TextBlock x:Name="LCpu" Text="cœur max" Style="{StaticResource Discret}"/></StackPanel>
+          <StackPanel><TextBlock x:Name="VRam" Style="{StaticResource Verdict}" FontSize="28" Typography.NumeralAlignment="Tabular"/><TextBlock x:Name="LRam" Text="RAM" Style="{StaticResource Discret}"/></StackPanel>
+          <StackPanel><TextBlock x:Name="VPing" Style="{StaticResource Verdict}" FontSize="28" Typography.NumeralAlignment="Tabular"/><TextBlock x:Name="LPing" Text="ping internet" Style="{StaticResource Discret}" ToolTip="Mesuré vers internet, pas vers le serveur du jeu."/></StackPanel>
+        </UniformGrid>
+        <StackPanel DockPanel.Dock="Bottom">
+          <ui:BandeImages x:Name="BandeDirect" Height="120" AutomationProperties.Name="Durée de chaque image du jeu"/>
+          <TextBlock x:Name="LegendeDirect" Style="{StaticResource Discret}" Margin="0,10,0,0"/>
+        </StackPanel>
+        <StackPanel>
+          <TextBlock x:Name="TitreDirect" Style="{StaticResource Verdict}" MaxWidth="820" HorizontalAlignment="Left"/>
+          <TextBlock x:Name="ResumeDirect" Style="{StaticResource Discret}" FontSize="18" Margin="0,8,0,0" MaxWidth="700" HorizontalAlignment="Left"/>
+        </StackPanel>
+      </DockPanel>
+
+      <!-- Résultat -->
+      <ScrollViewer x:Name="PageResultat" VerticalScrollBarVisibility="Auto" Visibility="Collapsed" Focusable="False">
+        <StackPanel Margin="32,28,32,24">
+          <TextBlock x:Name="EnteteResultat" Style="{StaticResource Discret}"/>
+          <TextBlock x:Name="TitreResultat" Style="{StaticResource Verdict}" Margin="0,8,0,0"/>
+          <TextBlock x:Name="ResumeResultat" Style="{StaticResource Discret}" FontSize="18" Margin="0,6,0,0"/>
+          <TextBlock x:Name="ConfianceResultat" Margin="0,10,0,0" FontWeight="SemiBold"/>
+          <TextBlock x:Name="AlerteResultat" Foreground="{StaticResource Ambre}" Margin="0,10,0,0" Visibility="Collapsed"/>
+          <ui:BandeImages x:Name="BandeResultat" Height="90" Margin="0,22,0,0" AutomationProperties.Name="Durée de chaque image du test"/>
+          <TextBlock x:Name="LegendeResultat" Style="{StaticResource Discret}" Margin="0,10,0,0"/>
+          <Grid Margin="0,26,0,0">
+            <Grid.ColumnDefinitions><ColumnDefinition/><ColumnDefinition Width="32"/><ColumnDefinition/></Grid.ColumnDefinitions>
+            <StackPanel>
+              <TextBlock Text="Ce qu'on a mesuré" Style="{StaticResource Titre}"/>
+              <ItemsControl x:Name="Preuves" Margin="0,8,0,0" Focusable="False"><ItemsControl.ItemTemplate><DataTemplate><TextBlock Text="{Binding}" Margin="0,5"/></DataTemplate></ItemsControl.ItemTemplate></ItemsControl>
+            </StackPanel>
+            <StackPanel Grid.Column="2" x:Name="BlocActions">
+              <TextBlock Text="À faire, dans cet ordre" Style="{StaticResource Titre}"/>
+              <ItemsControl x:Name="Actions" Margin="0,8,0,0" Focusable="False"><ItemsControl.ItemTemplate><DataTemplate>
+                <CheckBox Margin="0,5"><TextBlock Text="{Binding}"/></CheckBox>
+              </DataTemplate></ItemsControl.ItemTemplate></ItemsControl>
+            </StackPanel>
+          </Grid>
+          <StackPanel x:Name="BlocAutres" Margin="0,22,0,0">
+            <TextBlock Text="On a aussi remarqué" Style="{StaticResource Titre}"/>
+            <ItemsControl x:Name="Autres" Margin="0,8,0,0" Focusable="False"><ItemsControl.ItemTemplate><DataTemplate>
+              <TextBlock Margin="0,5"><Run Text="{Binding Titre, Mode=OneWay}"/> <Run Text="{Binding Resume, Mode=OneWay}" Foreground="{StaticResource Galet}"/></TextBlock>
+            </DataTemplate></ItemsControl.ItemTemplate></ItemsControl>
+          </StackPanel>
+          <Border x:Name="BlocAvant" Background="{StaticResource Ardoise}" CornerRadius="8" Padding="20,16" Margin="0,24,0,0">
+            <StackPanel>
+              <TextBlock x:Name="TitreAvant" Style="{StaticResource Titre}"/>
+              <TextBlock x:Name="DetailAvant" Style="{StaticResource Discret}" Margin="0,6,0,0"/>
+            </StackPanel>
+          </Border>
+          <StackPanel Orientation="Horizontal" Margin="0,26,0,0">
+            <Button Style="{StaticResource Principal}" Content="Refaire le test" Click="RefaireTest"/>
+            <Button Content="Voir mes tests" Click="VoirTests" Margin="12,0,0,0"/>
+          </StackPanel>
+        </StackPanel>
+      </ScrollViewer>
+
+      <!-- Mes tests -->
+      <DockPanel x:Name="PageTests" Margin="32,28,32,0" Visibility="Collapsed">
+        <TextBlock DockPanel.Dock="Top" Text="Mes tests" Style="{StaticResource Verdict}" FontSize="28"/>
+        <TextBlock DockPanel.Dock="Top" x:Name="AideTests" Style="{StaticResource Discret}" Margin="0,6,0,16"/>
+        <Border DockPanel.Dock="Top" x:Name="BlocComparaison" Background="{StaticResource Ardoise}" CornerRadius="8" Padding="20,16" Margin="0,0,0,16" Visibility="Collapsed">
+          <StackPanel>
+            <TextBlock x:Name="TitreComparaison" Style="{StaticResource Verdict}" FontSize="26"/>
+            <TextBlock x:Name="DetailComparaison" Style="{StaticResource Discret}" Margin="0,4,0,14"/>
+            <Grid>
+              <Grid.ColumnDefinitions><ColumnDefinition/><ColumnDefinition Width="28"/><ColumnDefinition/></Grid.ColumnDefinitions>
+              <StackPanel><TextBlock x:Name="LibelleAvant"/><ui:BandeImages x:Name="BandeAvant" Height="56" Margin="0,8"/><TextBlock x:Name="ChiffresAvant" Style="{StaticResource Discret}"/></StackPanel>
+              <StackPanel Grid.Column="2"><TextBlock x:Name="LibelleApres"/><ui:BandeImages x:Name="BandeApres" Height="56" Margin="0,8"/><TextBlock x:Name="ChiffresApres" Style="{StaticResource Discret}"/></StackPanel>
+            </Grid>
+          </StackPanel>
+        </Border>
+        <ScrollViewer VerticalScrollBarVisibility="Auto" Focusable="False">
+          <ItemsControl x:Name="ListeTests" Focusable="False"><ItemsControl.ItemTemplate><DataTemplate>
+            <Border BorderBrush="{StaticResource Brume}" BorderThickness="0,0,0,1" Padding="0,12">
+              <DockPanel>
+                <StackPanel DockPanel.Dock="Right" Orientation="Horizontal" VerticalAlignment="Center">
+                  <Button Content="Voir" Tag="{Binding}" Click="VoirTest"/>
+                  <Button Content="Supprimer" Tag="{Binding}" Click="SupprimerTest" Margin="8,0,12,0"/>
+                </StackPanel>
+                <CheckBox IsChecked="{Binding Choisi, Mode=OneWay}" Tag="{Binding}" Click="CocherTest" VerticalAlignment="Center">
+                  <StackPanel>
+                    <TextBlock><Run Text="{Binding Test.Jeu, Mode=OneWay}" FontWeight="SemiBold"/><Run Text="{Binding Date, Mode=OneWay}" Foreground="{StaticResource Galet}"/></TextBlock>
+                    <TextBlock Text="{Binding Verdict}" Margin="0,2,0,0"/>
+                    <TextBlock Text="{Binding Chiffres}" Style="{StaticResource Discret}" Margin="0,2,0,0"/>
+                  </StackPanel>
+                </CheckBox>
+              </DockPanel>
+            </Border>
+          </DataTemplate></ItemsControl.ItemTemplate></ItemsControl>
+        </ScrollViewer>
+      </DockPanel>
+
+      <!-- Applis en fond -->
+      <DockPanel x:Name="PageApplis" Margin="32,28,32,0" Visibility="Collapsed">
+        <TextBlock DockPanel.Dock="Top" Text="Applis en fond" Style="{StaticResource Verdict}" FontSize="28"/>
+        <TextBlock DockPanel.Dock="Top" x:Name="AideApplis" Style="{StaticResource Discret}" Margin="0,6,0,16"
+                   Text="Les plus gourmandes d'abord. Ferme-les une par une, puis refais le test. Windows, tes jeux et leurs anti-triches n'apparaissent pas ici."/>
+        <Grid DockPanel.Dock="Top" Margin="0,0,12,6">
+          <Grid.ColumnDefinitions><ColumnDefinition/><ColumnDefinition Width="130"/><ColumnDefinition Width="130"/><ColumnDefinition Width="110"/></Grid.ColumnDefinitions>
+          <TextBlock Text="Appli" Style="{StaticResource Discret}"/><TextBlock Grid.Column="1" Text="Processeur" Style="{StaticResource Discret}" TextAlignment="Right"/><TextBlock Grid.Column="2" Text="RAM" Style="{StaticResource Discret}" TextAlignment="Right"/>
+        </Grid>
+        <ScrollViewer VerticalScrollBarVisibility="Auto" Focusable="False">
+          <ItemsControl x:Name="ListeApplis" Focusable="False"><ItemsControl.ItemTemplate><DataTemplate>
+            <Border BorderBrush="{StaticResource Brume}" BorderThickness="0,0,0,1" Padding="0,8,12,8">
+              <Grid>
+                <Grid.ColumnDefinitions><ColumnDefinition/><ColumnDefinition Width="130"/><ColumnDefinition Width="130"/><ColumnDefinition Width="110"/></Grid.ColumnDefinitions>
+                <TextBlock Text="{Binding Nom}" VerticalAlignment="Center" TextTrimming="CharacterEllipsis" TextWrapping="NoWrap"/>
+                <TextBlock Grid.Column="1" Text="{Binding CpuTexte}" TextAlignment="Right" VerticalAlignment="Center" FontFamily="{StaticResource Chiffres}"/>
+                <TextBlock Grid.Column="2" Text="{Binding RamTexte}" TextAlignment="Right" VerticalAlignment="Center" FontFamily="{StaticResource Chiffres}"/>
+                <Button Grid.Column="3" Content="Fermer" Tag="{Binding Appli}" Click="FermerAppli" HorizontalAlignment="Right" Padding="14,6" AutomationProperties.Name="{Binding Bouton}"/>
+              </Grid>
+            </Border>
+          </DataTemplate></ItemsControl.ItemTemplate></ItemsControl>
+        </ScrollViewer>
+      </DockPanel>
+
+      <!-- Mon PC -->
+      <ScrollViewer x:Name="PagePc" VerticalScrollBarVisibility="Auto" Visibility="Collapsed" Focusable="False">
+        <StackPanel Margin="32,28,32,24">
+          <TextBlock x:Name="TitrePc" Text="Mon PC" Style="{StaticResource Verdict}" FontSize="28"/>
+          <TextBlock x:Name="AidePc" Style="{StaticResource Discret}" Margin="0,6,0,12" Text="On regarde ta configuration…"/>
+          <ItemsControl x:Name="ListeControles" Focusable="False"><ItemsControl.ItemTemplate><DataTemplate>
+            <Border BorderBrush="{StaticResource Brume}" BorderThickness="0,0,0,1" Padding="0,11">
+              <Grid>
+                <Grid.ColumnDefinitions><ColumnDefinition Width="190"/><ColumnDefinition/><ColumnDefinition Width="110"/></Grid.ColumnDefinitions>
+                <TextBlock Text="{Binding Nom}" Style="{StaticResource Discret}"/>
+                <StackPanel Grid.Column="1"><TextBlock Text="{Binding Valeur}"/><TextBlock Text="{Binding Conseil}" Style="{StaticResource Discret}" Margin="0,3,0,0" Visibility="{Binding VoirConseil}"/></StackPanel>
+                <TextBlock Grid.Column="2" Text="{Binding Etat}" Foreground="{Binding Couleur}" TextAlignment="Right"/>
+              </Grid>
+            </Border>
+          </DataTemplate></ItemsControl.ItemTemplate></ItemsControl>
+          <StackPanel x:Name="BlocRadeon" Margin="0,28,0,0" Visibility="Collapsed">
+            <TextBlock Text="Options Radeon par jeu" Style="{StaticResource Titre}"/>
+            <TextBlock x:Name="AideRadeon" Style="{StaticResource Discret}" Margin="0,6,0,8"/>
+            <ItemsControl x:Name="ListeRadeon" Focusable="False"><ItemsControl.ItemTemplate><DataTemplate>
+              <Border BorderBrush="{StaticResource Brume}" BorderThickness="0,0,0,1" Padding="0,11">
+                <StackPanel>
+                  <TextBlock Text="{Binding Jeu}" FontWeight="SemiBold"/>
+                  <ItemsControl ItemsSource="{Binding Options}" Focusable="False"><ItemsControl.ItemTemplate><DataTemplate>
+                    <TextBlock Margin="0,4,0,0"><Run Text="{Binding Option, Mode=OneWay}"/> : <Run Text="{Binding Explication, Mode=OneWay}" Foreground="{StaticResource Galet}"/></TextBlock>
+                  </DataTemplate></ItemsControl.ItemTemplate></ItemsControl>
+                </StackPanel>
+              </Border>
+            </DataTemplate></ItemsControl.ItemTemplate></ItemsControl>
+          </StackPanel>
+          <TextBlock Text="Réglages de Fluide" Style="{StaticResource Titre}" Margin="0,30,0,10"/>
+          <CheckBox x:Name="CaseFps" Click="ReglerFps"><StackPanel>
+            <TextBlock Text="Mesurer les FPS dès l'ouverture"/>
+            <TextBlock Style="{StaticResource Discret}" Text="Windows te demandera ton accord à chaque lancement."/>
+          </StackPanel></CheckBox>
+          <TextBlock x:Name="APropos" Style="{StaticResource Discret}" Margin="0,18,0,0"/>
+          <Button Content="Ouvrir le dossier de mes données" Click="OuvrirDossier" HorizontalAlignment="Left" Margin="0,14,0,0"/>
+        </StackPanel>
+      </ScrollViewer>
+
+      <!-- Dialogue -->
+      <Grid x:Name="Voile" Background="#C010171A" Visibility="Collapsed" KeyboardNavigation.TabNavigation="Cycle" KeyDown="ToucheDialogue">
+        <Border Background="{StaticResource ArdoiseClaire}" CornerRadius="10" Padding="28,24" MaxWidth="480" HorizontalAlignment="Center" VerticalAlignment="Center">
+          <StackPanel>
+            <TextBlock x:Name="TitreDialogue" Style="{StaticResource Titre}"/>
+            <TextBlock x:Name="TexteDialogue" Style="{StaticResource Discret}" Margin="0,10,0,20"/>
+            <StackPanel Orientation="Horizontal" HorizontalAlignment="Right">
+              <Button x:Name="NonDialogue" Content="Annuler" Click="RepondreNon" Background="{StaticResource Brume}" Margin="0,0,12,0"/>
+              <Button x:Name="OuiDialogue" Style="{StaticResource Principal}" FontSize="15" Padding="18,9" Click="RepondreOui"/>
+            </StackPanel>
+          </StackPanel>
+        </Border>
+      </Grid>
+    </Grid>
+  </DockPanel>
+</Window>

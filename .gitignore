@@ -16,3 +16,6 @@ __pycache__/
 # Système
 .DS_Store
 Thumbs.db
+
+# Installateur construit
+app/sortie/

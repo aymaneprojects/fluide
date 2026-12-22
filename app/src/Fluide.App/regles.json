@@ -1,0 +1,25 @@
+{
+  // Seuils du diagnostic. Valeurs de départ, à calibrer sur de vraies parties.
+  "SaccadeMs": 25,
+  "SaccadeFoisMediane": 2.5,
+  "SaccadesParMinuteBeaucoup": 10,
+
+  "ReseauPertesPourcent": 2,
+  "ReseauVariationMs": 40,
+  "ReseauPertesMinimum": 2,
+
+  "VramPourcent": 95,
+  "RamPourcent": 90,
+  "CartePourcent": 95,
+  "CarteLibrePourcent": 85,
+  "CoeurPourcent": 90,
+  "ProcesseurTotalPourcent": 85,
+
+  "ObjectifTolerancePourcent": 5,
+  "RegulariteTolerancePourcent": 10,
+  "RegulariteMinimum": 0.9,
+  "LimiteFpsTolerancePourcent": 3,
+
+  "DureeMinimumSecondes": 20,
+  "ImagesMinimum": 200
+}

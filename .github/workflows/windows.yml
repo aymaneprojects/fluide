@@ -1,0 +1,96 @@
+name: Windows
+on:
+  push:
+    paths: ["app/**", ".github/workflows/windows.yml"]
+  workflow_dispatch:
+permissions:
+  contents: read
+concurrency:
+  group: windows-${{ github.ref }}
+  cancel-in-progress: true
+
+jobs:
+  construire:
+    runs-on: windows-latest
+    timeout-minutes: 25
+    env:
+      PYTHONIOENCODING: utf-8
+      DOTNET_CLI_TELEMETRY_OPTOUT: 1
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-dotnet@v4
+        with:
+          dotnet-version: 10.0.x
+      - name: Tests du diagnostic
+        run: dotnet test app/tests/Fluide.Core.Tests
+      - name: Outils
+        shell: pwsh
+        run: |
+          if (-not (Test-Path "C:\Program Files (x86)\NSIS\makensis.exe")) { choco install nsis -y --no-progress }
+          "C:\Program Files (x86)\NSIS" >> $env:GITHUB_PATH
+      - name: Installateur
+        shell: bash
+        run: app/construire.sh
+      - name: Installer
+        shell: pwsh
+        run: |
+          $s = Get-Item app/sortie/Fluide-Installation-*.exe
+          "Taille : $([math]::Round($s.Length/1MB,2)) Mo"
+          $p = Start-Process $s.FullName /S -Wait -PassThru
+          if ($p.ExitCode) { throw "Installation : code $($p.ExitCode)" }
+          foreach ($f in "$env:ProgramFiles\Fluide\Fluide.exe", "$env:ProgramData\Microsoft\Windows\Start Menu\Programs\Fluide.lnk", "$env:PUBLIC\Desktop\Fluide.lnk") {
+            if (-not (Test-Path $f)) { throw "Manque $f" } }
+          Get-ItemProperty HKLM:\Software\Microsoft\Windows\CurrentVersion\Uninstall\Fluide | Select DisplayName, DisplayVersion, EstimatedSize
+      - name: Captures
+        shell: pwsh
+        run: |
+          $p = Start-Process "$env:ProgramFiles\Fluide\Fluide.exe" "--captures","$pwd\captures" -PassThru
+          if (-not $p.WaitForExit(60000)) { $p.Kill(); throw "Captures bloquées" }
+          Get-Content "$env:LOCALAPPDATA\Fluide\erreurs.log" -ErrorAction SilentlyContinue
+          if ((Get-ChildItem captures/*.png).Count -ne 10) { throw "Captures manquantes" }
+      - name: Ouvrir et fermer Fluide
+        shell: pwsh
+        run: |
+          $p = Start-Process "$env:ProgramFiles\Fluide\Fluide.exe" -PassThru
+          Start-Sleep 12
+          $p.Refresh()
+          if ($p.HasExited -or $p.MainWindowTitle -ne "Fluide") { Get-Content "$env:LOCALAPPDATA\Fluide\erreurs.log"; throw "Fluide ne s'est pas ouvert" }
+          "Fenêtre ouverte, $([math]::Round($p.WorkingSet64/1MB)) Mo"
+          $d = Start-Process "$env:ProgramFiles\Fluide\Fluide.exe" -PassThru
+          if (-not $d.WaitForExit(8000)) { throw "Deux Fluide en même temps" }
+          [void]$p.CloseMainWindow()
+          if (-not $p.WaitForExit(10000)) { throw "Fluide ne se ferme pas" }
+          if (Test-Path "$env:LOCALAPPDATA\Fluide\erreurs.log") { Get-Content "$env:LOCALAPPDATA\Fluide\erreurs.log"; throw "Erreurs au journal" }
+      - name: Mesure comparée à PresentMon
+        shell: pwsh
+        env:
+          GH_TOKEN: ${{ github.token }}
+        run: |
+          dotnet build app/tools/FauxJeu -c Release -v quiet
+          gh release download v2.3.1 -R GameTechDev/PresentMon -p "PresentMon-*-x64.exe" -O presentmon.exe
+          $jeu = Start-Process app/tools/FauxJeu/bin/Release/net48/FauxJeu.exe "10","100","95","$pwd\verite.txt" -PassThru
+          Start-Sleep 3
+          $f = Start-Process "$env:ProgramFiles\Fluide\Fluide.exe" "--autotest","$pwd\fluide.json" -PassThru
+          if (Test-Path presentmon.exe) { Start-Process .\presentmon.exe "--process_name","FauxJeu.exe","--output_file","$pwd\presentmon.csv","--timed","60","--terminate_after_timed","--no_console_stats","--session_name","Reference" -NoNewWindow }
+          [void]$f.WaitForExit(130000)
+          [void]$jeu.WaitForExit(60000)
+          Get-Content "$env:LOCALAPPDATA\Fluide\erreurs.log" -ErrorAction SilentlyContinue
+          python app/tools/comparer.py fluide.json verite.txt presentmon.csv
+          if ($LASTEXITCODE) { throw "Mesure fausse" }
+          if ((logman query -ets | Select-String "Fluide-Images")) { throw "Session de mesure restée ouverte" }
+      - name: Désinstaller
+        shell: pwsh
+        run: |
+          Start-Process "$env:ProgramFiles\Fluide\Desinstaller.exe" /S -Wait
+          Start-Sleep 5
+          if (Test-Path "$env:ProgramFiles\Fluide") { Get-ChildItem "$env:ProgramFiles\Fluide"; throw "Il reste des fichiers" }
+      - uses: actions/upload-artifact@v4
+        if: always()
+        with:
+          name: fluide
+          path: |
+            app/sortie/Fluide-Installation-*
+            captures
+            fluide.json
+            verite.txt
+            presentmon.csv
