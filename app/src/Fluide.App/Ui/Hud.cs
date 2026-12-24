@@ -52,7 +52,7 @@ public class CoinCoupe : Decorator
 /// <summary>Une mesure façon HUD : grand chiffre, libellé, jauge. Passe en ambre, avec un mot, quand c'est elle qui coince.</summary>
 public sealed class Tuile : CoinCoupe
 {
-    private readonly TextBlock _valeur = new() { FontSize = 27, FontWeight = FontWeights.Bold, TextWrapping = TextWrapping.NoWrap };
+    private readonly TextBlock _valeur = new() { FontSize = 25, FontWeight = FontWeights.Bold, TextWrapping = TextWrapping.NoWrap };
     private readonly TextBlock _libelle = new() { FontSize = 14, TextWrapping = TextWrapping.NoWrap, TextTrimming = TextTrimming.CharacterEllipsis };
     private readonly Grid _jauge = new() { Height = 4, Margin = new(0, 8, 0, 0) };
     private readonly Border _plein = new() { HorizontalAlignment = HorizontalAlignment.Left };
@@ -63,7 +63,7 @@ public sealed class Tuile : CoinCoupe
     public Tuile()
     {
         Coupe = 10;
-        Marge = new(14, 10, 10, 11);
+        Marge = new(12, 10, 8, 11);
         _jauge.Children.Add(new Border { Background = Couleur("Brume") });
         _jauge.Children.Add(_plein);
         _jauge.SizeChanged += (_, _) => Dessiner();
@@ -124,7 +124,7 @@ public sealed class Decor : FrameworkElement
         d.DrawRectangle(new RadialGradientBrush(A(40), A(0)) { Center = new(.12, 0), GradientOrigin = new(.12, 0), RadiusX = .75, RadiusY = .8 }, null, zone);
         // Fond bleu profond, à l'opposé du halo.
         d.DrawRectangle(new RadialGradientBrush(Color.FromArgb(70, 0x3F, 0x5B, 0xFF), Color.FromArgb(0, 0x3F, 0x5B, 0xFF)) { Center = new(.95, .05), GradientOrigin = new(.95, .05), RadiusX = .7, RadiusY = .9 }, null, zone);
-        var degrade = new LinearGradientBrush(A(0), A(34), new Point(0, 1), new Point(1, 0));
+        var degrade = new LinearGradientBrush(A(0), A(18), new Point(0, 1), new Point(1, 0));
         // Rayures de vitesse, en haut à droite, comme sur une affiche de jeu.
         foreach (var (x, large) in new[] { (.70, 90.0), (.82, 34.0), (.875, 12.0), (.91, 150.0) })
         {

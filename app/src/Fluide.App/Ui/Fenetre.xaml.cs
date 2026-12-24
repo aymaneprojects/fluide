@@ -115,9 +115,9 @@ public partial class Fenetre : Window
         VCpu.Montrer(Pc(coeur), coeur, Ici(Cause.Processeur));
         VCpu.ToolTip = (r?.ProcesseurTotal ?? d?.ProcesseurTotal) is { } t ? $"Le cœur le plus chargé. Processeur au total : {N(t)} %." : null;
         VRam.Montrer(d?.RamUtiliseeGo is { } u ? u.ToString("0.0", Fr) : "–", d?.RamPourcent, Ici(Cause.Ram));
-        VRam.Libelle = d?.RamTotaleGo is { } tot ? $"sur {N(tot)} Go RAM" : "RAM";
+        VRam.Libelle = d?.RamTotaleGo is { } tot ? $"/ {N(tot)} Go RAM" : "RAM";
         VPing.Montrer(net is null ? "–" : $"{N(net.MedianeMs)} ms", null, Ici(Cause.Reseau));
-        VPing.Libelle = net is null ? "ping" : $"{net.PertesPourcent.ToString("0.#", Fr)} % perdus";
+        VPing.Libelle = net is null || net.PertesPourcent <= 0 ? "ping" : $"{net.PertesPourcent.ToString(net.PertesPourcent < 10 ? "0.#" : "0", Fr)} % perdus";
 
         BandeDirect.Montrer(e.Mesures.Images, _regles);
         LegendeDirect.Text = s.Nombre == 0 ? "Chaque barre est une image du jeu. Une barre qui dépasse, c'est une saccade."
@@ -279,8 +279,8 @@ public partial class Fenetre : Window
         if (avant is not null)
         {
             var c = Comparaison.Entre(avant, t);
-            TitreAvant.Text = $"{Titre(c.Titre)} Comparé à ton test du {Date(avant)}";
-            DetailAvant.Text = c.Detail;
+            TitreAvant.Text = Titre(c.Titre);
+            DetailAvant.Text = $"Comparé à ton test du {Date(avant)}. {c.Detail}";
         }
         PageResultat.ScrollToTop();
         OngletDirect.IsChecked = OngletTests.IsChecked = OngletApplis.IsChecked = OngletAuto.IsChecked = OngletPc.IsChecked = false;

@@ -45,7 +45,7 @@
           <ui:Tuile x:Name="VFps" Margin="4,0" Libelle="FPS moyens"/>
           <ui:Tuile x:Name="VBas" Margin="4,0" Libelle="1 % bas" ToolTip="99 % des images s'affichent plus vite que cette valeur."/>
           <ui:Tuile x:Name="VCarte" Margin="4,0" Libelle="carte"/>
-          <ui:Tuile x:Name="VVram" Margin="4,0" Libelle="mémoire vidéo"/>
+          <ui:Tuile x:Name="VVram" Margin="4,0" Libelle="mém. vidéo" ToolTip="Mémoire de ta carte graphique."/>
           <ui:Tuile x:Name="VCpu" Margin="4,0" Libelle="cœur max"/>
           <ui:Tuile x:Name="VRam" Margin="4,0" Libelle="RAM"/>
           <ui:Tuile x:Name="VPing" Margin="4,0" Libelle="ping" ToolTip="Mesuré vers internet, pas vers le serveur du jeu."/>
@@ -92,7 +92,7 @@
         <StackPanel Margin="36,28,36,24">
           <TextBlock x:Name="EnteteResultat" Style="{StaticResource Discret}"/>
           <TextBlock x:Name="TitreResultat" Style="{StaticResource Verdict}" Margin="0,8,0,0"/>
-          <TextBlock x:Name="ResumeResultat" Style="{StaticResource Discret}" FontSize="18" Margin="0,6,0,0"/>
+          <TextBlock x:Name="ResumeResultat" FontSize="18" Margin="0,8,0,0" MaxWidth="760" HorizontalAlignment="Left"/>
           <TextBlock x:Name="ConfianceResultat" Margin="0,10,0,0" FontWeight="SemiBold"/>
           <TextBlock x:Name="AlerteResultat" Foreground="{StaticResource Ambre}" Margin="0,10,0,0" Visibility="Collapsed"/>
           <ui:BandeImages x:Name="BandeResultat" Height="90" Margin="0,22,0,0" AutomationProperties.Name="Durée de chaque image du test"/>
@@ -132,7 +132,7 @@
       <!-- Mes tests -->
       <DockPanel x:Name="PageTests" Margin="36,28,36,0" Visibility="Collapsed">
         <TextBlock DockPanel.Dock="Top" Text="MES TESTS" Style="{StaticResource Page}"/>
-        <TextBlock DockPanel.Dock="Top" x:Name="AideTests" Style="{StaticResource Discret}" Margin="0,6,0,16"/>
+        <TextBlock DockPanel.Dock="Top" x:Name="AideTests" MaxWidth="760" HorizontalAlignment="Left" Style="{StaticResource Discret}" Margin="0,6,0,16"/>
         <ui:CoinCoupe DockPanel.Dock="Top" x:Name="BlocComparaison" Coupe="14" Fond="{StaticResource Ardoise}" Bord="{StaticResource Brume}" Marge="22,16" Margin="0,0,0,16" Visibility="Collapsed">
           <StackPanel>
             <TextBlock x:Name="TitreComparaison" Style="{StaticResource Page}" FontSize="28" LineHeight="32"/>
@@ -150,7 +150,7 @@
               <DockPanel>
                 <StackPanel DockPanel.Dock="Right" Orientation="Horizontal" VerticalAlignment="Center">
                   <Button Content="Voir" Tag="{Binding}" Click="VoirTest"/>
-                  <Button Content="Supprimer" Tag="{Binding}" Click="SupprimerTest" Margin="8,0,12,0"/>
+                  <Button Content="Supprimer" Tag="{Binding}" Click="SupprimerTest" Margin="8,0,0,0" Background="Transparent" BorderBrush="Transparent" Foreground="{StaticResource Galet}"/>
                 </StackPanel>
                 <CheckBox IsChecked="{Binding Choisi, Mode=OneWay}" Tag="{Binding}" Click="CocherTest" VerticalAlignment="Center">
                   <StackPanel>
@@ -168,15 +168,15 @@
       <!-- Applis en fond -->
       <DockPanel x:Name="PageApplis" Margin="36,28,36,0" Visibility="Collapsed">
         <TextBlock DockPanel.Dock="Top" Text="APPLIS EN FOND" Style="{StaticResource Page}"/>
-        <TextBlock DockPanel.Dock="Top" x:Name="AideApplis" Style="{StaticResource Discret}" Margin="0,6,0,16"
+        <TextBlock DockPanel.Dock="Top" x:Name="AideApplis" MaxWidth="760" HorizontalAlignment="Left" Style="{StaticResource Discret}" Margin="0,6,0,16"
                    Text="Les plus gourmandes d'abord. Ferme-les une par une, puis refais le test. Coche « à chaque partie » pour que Fluide s'en charge quand tu commences à jouer. Windows, tes jeux et leurs anti-triches n'apparaissent pas ici."/>
-        <Grid DockPanel.Dock="Top" Margin="0,0,12,6">
+        <Grid DockPanel.Dock="Top" Margin="0,0,0,6">
           <Grid.ColumnDefinitions><ColumnDefinition/><ColumnDefinition Width="120"/><ColumnDefinition Width="110"/><ColumnDefinition Width="150"/><ColumnDefinition Width="110"/></Grid.ColumnDefinitions>
           <TextBlock Text="Appli" Style="{StaticResource Discret}"/><TextBlock Grid.Column="1" Text="Processeur" Style="{StaticResource Discret}" TextAlignment="Right"/><TextBlock Grid.Column="2" Text="RAM" Style="{StaticResource Discret}" TextAlignment="Right"/><TextBlock Grid.Column="3" Text="À chaque partie" Style="{StaticResource Discret}" TextAlignment="Center"/>
         </Grid>
         <ScrollViewer VerticalScrollBarVisibility="Auto" Focusable="False">
           <ItemsControl x:Name="ListeApplis" Focusable="False"><ItemsControl.ItemTemplate><DataTemplate>
-            <Border BorderBrush="{StaticResource Brume}" BorderThickness="0,0,0,1" Padding="0,8,12,8">
+            <Border BorderBrush="{StaticResource Brume}" BorderThickness="0,0,0,1" Padding="0,8">
               <Grid>
                 <Grid.ColumnDefinitions><ColumnDefinition/><ColumnDefinition Width="120"/><ColumnDefinition Width="110"/><ColumnDefinition Width="150"/><ColumnDefinition Width="110"/></Grid.ColumnDefinitions>
                 <TextBlock Text="{Binding Nom}" VerticalAlignment="Center" TextTrimming="CharacterEllipsis" TextWrapping="NoWrap"/>
@@ -194,38 +194,38 @@
       <ScrollViewer x:Name="PageAuto" VerticalScrollBarVisibility="Auto" Visibility="Collapsed" Focusable="False">
         <StackPanel Margin="36,28,36,24">
           <TextBlock Text="AUTO" Style="{StaticResource Page}"/>
-          <TextBlock Style="{StaticResource Discret}" Margin="0,6,0,14" Text="Tout est éteint tant que tu ne l'allumes pas, et Fluide n'agit que pour un jeu dont il est sûr. Sinon, choisis « … est bien un jeu » dans la liste de l'onglet EN DIRECT."/>
+          <TextBlock Style="{StaticResource Discret}" MaxWidth="760" HorizontalAlignment="Left" Margin="0,6,0,14" Text="Tout est éteint tant que tu ne l'allumes pas, et Fluide n'agit que pour un jeu dont il est sûr. Sinon, choisis « … est bien un jeu » dans la liste de l'onglet EN DIRECT."/>
           <UniformGrid Rows="1" Margin="-6,0">
             <ui:CoinCoupe Margin="6" Coupe="14" Fond="{StaticResource Ardoise}" Bord="{StaticResource Brume}" Marge="20,16,20,18"><StackPanel>
-              <DockPanel><CheckBox x:Name="AutoPerf" DockPanel.Dock="Right" Style="{StaticResource Bascule}" Click="ReglerAuto" VerticalAlignment="Top" AutomationProperties.Name="MODE PERFORMANCES"/><StackPanel Orientation="Horizontal"><ui:Icone Trace="{StaticResource IFusee}" Taille="22" Couleur="{StaticResource Lagon}" Margin="0,0,12,0" VerticalAlignment="Center"/><TextBlock Text="MODE PERFORMANCES" Style="{StaticResource Titre}"/></StackPanel></DockPanel>
+              <DockPanel><CheckBox x:Name="AutoPerf" DockPanel.Dock="Right" Style="{StaticResource Bascule}" Click="ReglerAuto" VerticalAlignment="Top" AutomationProperties.Name="MODE PERFORMANCES"/><StackPanel Orientation="Horizontal"><ui:Icone Trace="{StaticResource IFusee}" Taille="22" Couleur="{StaticResource Lagon}" Margin="0,0,12,0" VerticalAlignment="Center"/><TextBlock Text="MODE PERFORMANCES" Style="{StaticResource Titre}" FontSize="17"/></StackPanel></DockPanel>
               <TextBlock Style="{StaticResource Discret}" Margin="0,8,0,0" Text="Passe Windows en « Performances élevées » pendant ta partie, puis remet ton réglage. Ton PC chauffe et consomme un peu plus. Fais un test avant et après : le gain n'est pas garanti."/>
             </StackPanel></ui:CoinCoupe>
             <ui:CoinCoupe Margin="6" Coupe="14" Fond="{StaticResource Ardoise}" Bord="{StaticResource Brume}" Marge="20,16,20,18"><StackPanel>
-              <DockPanel><CheckBox x:Name="AutoTest" DockPanel.Dock="Right" Style="{StaticResource Bascule}" Click="ReglerAuto" VerticalAlignment="Top" AutomationProperties.Name="TEST AUTOMATIQUE"/><StackPanel Orientation="Horizontal"><ui:Icone Trace="{StaticResource IChrono}" Taille="22" Couleur="{StaticResource Lagon}" Margin="0,0,12,0" VerticalAlignment="Center"/><TextBlock Text="TEST AUTOMATIQUE" Style="{StaticResource Titre}"/></StackPanel></DockPanel>
+              <DockPanel><CheckBox x:Name="AutoTest" DockPanel.Dock="Right" Style="{StaticResource Bascule}" Click="ReglerAuto" VerticalAlignment="Top" AutomationProperties.Name="TEST AUTOMATIQUE"/><StackPanel Orientation="Horizontal"><ui:Icone Trace="{StaticResource IChrono}" Taille="22" Couleur="{StaticResource Lagon}" Margin="0,0,12,0" VerticalAlignment="Center"/><TextBlock Text="TEST AUTOMATIQUE" Style="{StaticResource Titre}" FontSize="17"/></StackPanel></DockPanel>
               <TextBlock Style="{StaticResource Discret}" Margin="0,8,0,0" Text="Fait un test sans bruit après 2 minutes de jeu, une fois par partie. Tu vois si ton jeu tourne moins bien qu'avant. Il faut avoir activé les FPS avant de jouer."/>
             </StackPanel></ui:CoinCoupe>
           </UniformGrid>
           <UniformGrid Rows="1" Margin="-6,0">
             <ui:CoinCoupe Margin="6" Coupe="14" Fond="{StaticResource Ardoise}" Bord="{StaticResource Brume}" Marge="20,16,20,18"><StackPanel>
-              <DockPanel><StackPanel Orientation="Horizontal"><ui:Icone Trace="{StaticResource IFermer}" Taille="22" Couleur="{StaticResource Lagon}" Margin="0,0,12,0" VerticalAlignment="Center"/><TextBlock Text="FERMER MES APPLIS" Style="{StaticResource Titre}"/></StackPanel></DockPanel>
+              <DockPanel><StackPanel Orientation="Horizontal"><ui:Icone Trace="{StaticResource IFermer}" Taille="22" Couleur="{StaticResource Lagon}" Margin="0,0,12,0" VerticalAlignment="Center"/><TextBlock Text="FERMER MES APPLIS" Style="{StaticResource Titre}" FontSize="17"/></StackPanel></DockPanel>
               <TextBlock Style="{StaticResource Discret}" Margin="0,8,0,0" Text="Au début d'une partie, demande à ces applis de se fermer, une seule fois. Jamais de force : si tu as du travail en cours, elles te poseront la question."/>
               <TextBlock x:Name="ListeAFermer" Margin="0,8,0,0"/>
               <StackPanel Orientation="Horizontal" Margin="0,12,0,0"><Button Content="Choisir les applis" Click="ChoisirApplis"/><Button x:Name="BoutonVider" Content="Vider la liste" Click="ViderApplis" Margin="10,0,0,0"/></StackPanel>
             </StackPanel></ui:CoinCoupe>
             <ui:CoinCoupe Margin="6" Coupe="14" Fond="{StaticResource Ardoise}" Bord="{StaticResource Brume}" Marge="20,16,20,18"><StackPanel>
-              <DockPanel><CheckBox x:Name="AutoSante" DockPanel.Dock="Right" Style="{StaticResource Bascule}" Click="ReglerAuto" VerticalAlignment="Top" AutomationProperties.Name="SANTÉ DU PC"/><StackPanel Orientation="Horizontal"><ui:Icone Trace="{StaticResource ISante}" Taille="22" Couleur="{StaticResource Lagon}" Margin="0,0,12,0" VerticalAlignment="Center"/><TextBlock Text="SANTÉ DU PC" Style="{StaticResource Titre}"/></StackPanel></DockPanel>
+              <DockPanel><CheckBox x:Name="AutoSante" DockPanel.Dock="Right" Style="{StaticResource Bascule}" Click="ReglerAuto" VerticalAlignment="Top" AutomationProperties.Name="SANTÉ DU PC"/><StackPanel Orientation="Horizontal"><ui:Icone Trace="{StaticResource ISante}" Taille="22" Couleur="{StaticResource Lagon}" Margin="0,0,12,0" VerticalAlignment="Center"/><TextBlock Text="SANTÉ DU PC" Style="{StaticResource Titre}" FontSize="17"/></StackPanel></DockPanel>
               <TextBlock Style="{StaticResource Discret}" Margin="0,8,0,0" Text="Relit l'état des disques, la place libre et tes réglages à l'ouverture, puis toutes les 6 heures, jamais pendant une partie. Ne change rien : l'onglet MON PC te signale ce qui mérite ton attention."/>
             </StackPanel></ui:CoinCoupe>
           </UniformGrid>
           <UniformGrid Rows="1" Margin="-6,0">
             <ui:CoinCoupe Margin="6" Coupe="14" Fond="{StaticResource Ardoise}" Bord="{StaticResource Brume}" Marge="20,16,20,18"><StackPanel>
-              <DockPanel><CheckBox x:Name="AutoMaj" DockPanel.Dock="Right" Style="{StaticResource Bascule}" Click="ReglerAuto" VerticalAlignment="Top" AutomationProperties.Name="MISES À JOUR"/><StackPanel Orientation="Horizontal"><ui:Icone Trace="{StaticResource IMaj}" Taille="22" Couleur="{StaticResource Lagon}" Margin="0,0,12,0" VerticalAlignment="Center"/><TextBlock Text="MISES À JOUR" Style="{StaticResource Titre}"/></StackPanel></DockPanel>
+              <DockPanel><CheckBox x:Name="AutoMaj" DockPanel.Dock="Right" Style="{StaticResource Bascule}" Click="ReglerAuto" VerticalAlignment="Top" AutomationProperties.Name="MISES À JOUR"/><StackPanel Orientation="Horizontal"><ui:Icone Trace="{StaticResource IMaj}" Taille="22" Couleur="{StaticResource Lagon}" Margin="0,0,12,0" VerticalAlignment="Center"/><TextBlock Text="MISES À JOUR" Style="{StaticResource Titre}" FontSize="17"/></StackPanel></DockPanel>
               <TextBlock Style="{StaticResource Discret}" Margin="0,8,0,0" Text="Demande à GitHub, une fois par jour au plus, s'il y a une version plus récente. Rien ne se télécharge sans ton accord."/>
               <TextBlock x:Name="EtatMaj" Margin="0,8,0,0"/>
               <Button x:Name="BoutonMaj" Content="Chercher maintenant" Click="ChercherMaj" HorizontalAlignment="Left" Margin="0,12,0,0"/>
             </StackPanel></ui:CoinCoupe>
             <ui:CoinCoupe Margin="6" Coupe="14" Fond="{StaticResource Ardoise}" Bord="{StaticResource Brume}" Marge="20,16,20,18"><StackPanel>
-              <DockPanel><CheckBox x:Name="AutoWindows" DockPanel.Dock="Right" Style="{StaticResource Bascule}" Click="ReglerAuto" VerticalAlignment="Top" AutomationProperties.Name="OUVRIR AVEC WINDOWS"/><StackPanel Orientation="Horizontal"><ui:Icone Trace="{StaticResource IMarche}" Taille="22" Couleur="{StaticResource Lagon}" Margin="0,0,12,0" VerticalAlignment="Center"/><TextBlock Text="OUVRIR AVEC WINDOWS" Style="{StaticResource Titre}"/></StackPanel></DockPanel>
+              <DockPanel><CheckBox x:Name="AutoWindows" DockPanel.Dock="Right" Style="{StaticResource Bascule}" Click="ReglerAuto" VerticalAlignment="Top" AutomationProperties.Name="OUVRIR AVEC WINDOWS"/><StackPanel Orientation="Horizontal"><ui:Icone Trace="{StaticResource IMarche}" Taille="22" Couleur="{StaticResource Lagon}" Margin="0,0,12,0" VerticalAlignment="Center"/><TextBlock Text="OUVRIR AVEC WINDOWS" Style="{StaticResource Titre}" FontSize="17"/></StackPanel></DockPanel>
               <TextBlock Style="{StaticResource Discret}" Margin="0,8,0,0" Text="Fluide démarre réduit dans la barre des tâches, pour que le reste marche sans y penser. Pour les FPS, il faudra quand même donner ton accord."/>
             </StackPanel></ui:CoinCoupe>
           </UniformGrid>
@@ -253,7 +253,7 @@
           </DataTemplate></ItemsControl.ItemTemplate></ItemsControl>
           <StackPanel x:Name="BlocRadeon" Margin="0,28,0,0" Visibility="Collapsed">
             <TextBlock Text="OPTIONS RADEON PAR JEU" Style="{StaticResource Titre}"/>
-            <TextBlock x:Name="AideRadeon" Style="{StaticResource Discret}" Margin="0,6,0,8"/>
+            <TextBlock x:Name="AideRadeon" MaxWidth="760" HorizontalAlignment="Left" Style="{StaticResource Discret}" Margin="0,6,0,8"/>
             <ItemsControl x:Name="ListeRadeon" Focusable="False"><ItemsControl.ItemTemplate><DataTemplate>
               <Border BorderBrush="{StaticResource Brume}" BorderThickness="0,0,0,1" Padding="0,11">
                 <StackPanel>
@@ -270,7 +270,7 @@
             <TextBlock Text="Mesurer les FPS dès l'ouverture"/>
             <TextBlock Style="{StaticResource Discret}" Text="Windows te demandera ton accord à chaque lancement."/>
           </StackPanel></CheckBox>
-          <TextBlock x:Name="APropos" Style="{StaticResource Discret}" Margin="0,18,0,0"/>
+          <TextBlock x:Name="APropos" MaxWidth="760" HorizontalAlignment="Left" Style="{StaticResource Discret}" Margin="0,18,0,0"/>
           <StackPanel Orientation="Horizontal" Margin="0,14,0,0">
             <Button Content="Revoir le guide" Click="RevoirGuide"/>
             <Button Content="Ouvrir le dossier de mes données" Click="OuvrirDossier" Margin="12,0,0,0"/>

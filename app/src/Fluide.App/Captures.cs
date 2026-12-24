@@ -67,6 +67,13 @@ internal static class Captures
                 new("Vitesse de la RAM", "2133 MT/s (prévue pour 3200)", Niveau.ACorriger, "Ta RAM tourne moins vite que prévu. Cherche le réglage XMP, DOCP ou EXPO dans le BIOS."),
                 new("Écran principal", "1920 × 1080, 144 Hz", Niveau.Bon), new("Disque C:", "212 Go libres", Niveau.Bon)], true, [new("Jeu d'exemple", "jeu.exe", true, false)]));
             Prendre(f, dossier, "10-mon-pc");
+            // La plus petite fenêtre permise : rien ne doit être coupé.
+            (f.Width, f.Height) = (f.MinWidth, f.MinHeight);
+            f.OngletAuto.IsChecked = true;
+            Prendre(f, dossier, "12-petite-auto");
+            f.OngletDirect.IsChecked = true;
+            f.Afficher(new() { FpsActifs = true, Jeu = jeu, AuPremierPlan = true, Dernier = Releve(61, 97), Mesures = m });
+            Prendre(f, dossier, "13-petite-direct");
             f.Close();
         }
         finally { Directory.Delete(donnees, true); }

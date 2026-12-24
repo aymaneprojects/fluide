@@ -48,7 +48,7 @@ jobs:
           $p = Start-Process "$env:ProgramFiles\Fluide\Fluide.exe" "--captures","$pwd\captures" -PassThru
           if (-not $p.WaitForExit(60000)) { $p.Kill(); throw "Captures bloquées" }
           Get-Content "$env:LOCALAPPDATA\Fluide\erreurs.log" -ErrorAction SilentlyContinue
-          if ((Get-ChildItem captures/*.png).Count -ne 12) { throw "Captures manquantes" }
+          if ((Get-ChildItem captures/*.png).Count -ne 14) { throw "Captures manquantes" }
       - name: Ouvrir et fermer Fluide
         shell: pwsh
         run: |

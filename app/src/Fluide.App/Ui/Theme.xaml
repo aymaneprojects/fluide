@@ -57,7 +57,11 @@
       <ControlTemplate.Triggers>
         <Trigger Property="IsMouseOver" Value="True"><Setter TargetName="F" Property="Bord" Value="{StaticResource Craie}"/></Trigger>
         <Trigger Property="IsPressed" Value="True"><Setter TargetName="F" Property="Opacity" Value=".8"/></Trigger>
-        <Trigger Property="IsEnabled" Value="False"><Setter TargetName="F" Property="Opacity" Value=".4"/></Trigger>
+        <Trigger Property="IsEnabled" Value="False">
+          <Setter TargetName="F" Property="Fond" Value="{StaticResource ArdoiseClaire}"/>
+          <Setter TargetName="F" Property="Bord" Value="{StaticResource Brume}"/>
+          <Setter Property="Foreground" Value="{StaticResource Galet}"/>
+        </Trigger>
       </ControlTemplate.Triggers>
     </ControlTemplate></Setter.Value></Setter>
   </Style>
@@ -110,7 +114,7 @@
           <Setter TargetName="C" Property="BorderBrush" Value="{StaticResource Lagon}"/>
           <Setter TargetName="V" Property="Visibility" Value="Visible"/>
         </Trigger>
-        <Trigger Property="IsEnabled" Value="False"><Setter Property="Opacity" Value=".4"/></Trigger>
+        <Trigger Property="IsEnabled" Value="False"><Setter Property="Opacity" Value=".65"/></Trigger>
       </ControlTemplate.Triggers>
     </ControlTemplate></Setter.Value></Setter>
   </Style>
@@ -135,7 +139,7 @@
           <Setter TargetName="P" Property="Fond" Value="{StaticResource Encre}"/>
           <Setter TargetName="P" Property="HorizontalAlignment" Value="Right"/>
         </Trigger>
-        <Trigger Property="IsEnabled" Value="False"><Setter Property="Opacity" Value=".4"/></Trigger>
+        <Trigger Property="IsEnabled" Value="False"><Setter Property="Opacity" Value=".65"/></Trigger>
       </ControlTemplate.Triggers>
     </ControlTemplate></Setter.Value></Setter>
   </Style>
@@ -173,7 +177,7 @@
     <Setter Property="Width" Value="10"/>
     <Setter Property="Template"><Setter.Value><ControlTemplate TargetType="ScrollBar">
       <Track x:Name="PART_Track" IsDirectionReversed="True">
-        <Track.Thumb><Thumb><Thumb.Template><ControlTemplate TargetType="Thumb"><Border CornerRadius="4" Margin="2" Background="{StaticResource Brume}"/></ControlTemplate></Thumb.Template></Thumb></Track.Thumb>
+        <Track.Thumb><Thumb><Thumb.Template><ControlTemplate TargetType="Thumb"><Border CornerRadius="4" Margin="2" Background="{StaticResource Galet}" Opacity=".7"/></ControlTemplate></Thumb.Template></Thumb></Track.Thumb>
       </Track>
     </ControlTemplate></Setter.Value></Setter>
   </Style>
