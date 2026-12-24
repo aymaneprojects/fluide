@@ -21,7 +21,7 @@ Pour l'enlever : Paramètres > Applications > Fluide > Désinstaller.
 
 **Jeux avec anti-triche :** Fluide n'injecte rien, ne lit pas la mémoire du jeu et n'installe pas de pilote. Mais aucun éditeur ne l'a validé, et il n'a pas été essayé avec Vanguard ni Easy Anti-Cheat. Commence avec un compte secondaire.
 
-Pour aller plus loin, automatisations comprises : [AIDE.md](AIDE.md).
+Pour aller plus loin, automatisations comprises : [AIDE.md](AIDE.md). Le projet est relu par des agents IA, chacun avec un métier : [equipe/](../equipe/README.md).
 
 ## Ce qui est testé, et ce qui ne l'est pas
 
