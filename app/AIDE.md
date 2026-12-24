@@ -1,6 +1,6 @@
 # Aide de Fluide
 
-Fluide te dit pourquoi ton jeu lag, et quoi essayer d'abord. Version 0.3.0 pour Windows 10 (à jour) et Windows 11, 64 bits.
+Fluide te dit pourquoi ton jeu lag, et quoi essayer d'abord. Version 0.3.1 pour Windows 10 (à jour) et Windows 11, 64 bits.
 
 ## Installer
 

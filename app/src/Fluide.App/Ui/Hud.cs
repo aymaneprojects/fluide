@@ -183,8 +183,8 @@ public sealed class Photo : FrameworkElement
     {
         if (_image is null) return;
         var zone = new Rect(0, 0, ActualWidth, ActualHeight);
-        d.DrawRectangle(new ImageBrush(_image) { Stretch = Stretch.UniformToFill }, null, zone);
+        d.DrawRectangle(new ImageBrush(_image) { Stretch = Stretch.UniformToFill, AlignmentX = AlignmentX.Right, AlignmentY = AlignmentY.Top }, null, zone);
         var nuit = ((SolidColorBrush)FindResource("Encre")).Color;
-        d.DrawRectangle(new LinearGradientBrush(Color.FromArgb(245, nuit.R, nuit.G, nuit.B), Color.FromArgb(150, nuit.R, nuit.G, nuit.B), new Point(0, 0), new Point(1, 0)), null, zone);
+        d.DrawRectangle(new LinearGradientBrush(Color.FromArgb(245, nuit.R, nuit.G, nuit.B), Color.FromArgb(90, nuit.R, nuit.G, nuit.B), new Point(.35, 0), new Point(1, 0)), null, zone);
     }
 }

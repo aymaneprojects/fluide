@@ -81,7 +81,7 @@
               <TextBlock x:Name="GuideTest" Style="{StaticResource Discret}" Text="Un son au début, un son à la fin. Le verdict t'attend dans Fluide."/>
             </StackPanel></ui:CoinCoupe>
           </UniformGrid>
-          <TextBlock Style="{StaticResource Discret}" Margin="0,22,0,0" MaxWidth="820" HorizontalAlignment="Left"
+          <TextBlock Margin="0,22,0,0" MaxWidth="560" HorizontalAlignment="Left"
                      Text="Fluide ne touche pas à tes jeux et ne change rien sans ton accord. Il n'a pas encore été essayé avec tous les anti-triches : pour un jeu en ligne, commence avec un compte secondaire."/>
           <Button Style="{StaticResource Principal}" Content="C'EST PARTI" Click="FermerGuide" HorizontalAlignment="Left" Margin="0,26,0,0"/>
         </StackPanel>
