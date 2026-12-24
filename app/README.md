@@ -1,10 +1,10 @@
 # L'application Fluide
 
-Version 0.2.0, pour Windows 10 (à jour) et Windows 11, 64 bits.
+Version 0.3.0, pour Windows 10 (à jour) et Windows 11, 64 bits.
 
 ## Installer
 
-1. Télécharge `Fluide-Installation-0.2.0.exe`. Il est dans les résultats de l'action [Windows](https://github.com/aymaneprojects/fluide/actions/workflows/windows.yml), dans l'archive « fluide ».
+1. Télécharge `Fluide-Installation-0.3.0.exe`. Il est dans les résultats de l'action [Windows](https://github.com/aymaneprojects/fluide/actions/workflows/windows.yml), dans l'archive « fluide ».
 2. Double-clique dessus. L'installateur n'est pas signé : Windows affiche « Windows a protégé votre ordinateur ». Clique sur **Informations complémentaires**, puis **Exécuter quand même**.
 3. Accepte la demande de Windows, puis clique sur **Installer**.
 
@@ -21,17 +21,22 @@ Pour l'enlever : Paramètres > Applications > Fluide > Désinstaller.
 
 **Jeux avec anti-triche :** Fluide n'injecte rien, ne lit pas la mémoire du jeu et n'installe pas de pilote. Mais aucun éditeur ne l'a validé, et il n'a pas été essayé avec Vanguard ni Easy Anti-Cheat. Commence avec un compte secondaire.
 
+Pour aller plus loin, automatisations comprises : [AIDE.md](AIDE.md).
+
 ## Ce qui est testé, et ce qui ne l'est pas
 
 | Quoi | État |
 |---|---|
-| Règles de diagnostic, comparaison, protections | 61 tests automatiques |
+| Règles de diagnostic, comparaison, protections | 125 tests automatiques |
 | Installer, ouvrir, fermer, désinstaller | Testé à chaque changement sur Windows Server (GitHub) |
 | Justesse des FPS, 1 % bas et saccades | Moins de 0,1 % d'écart de FPS avec PresentMon 2.3.1 et avec la vérité, sur **un faux jeu** Direct3D 11 |
 | Coût | Moins de 1 % du processeur. 57 Mo de RAM sans la fenêtre, 86 Mo avec |
 | Vrais jeux, anti-triches, Vulkan, OpenGL, Direct3D 9 | **Pas testé** |
 | Vraie carte graphique, mémoire vidéo, ping, options Radeon | **Pas testé** : la machine d'essai n'en a pas |
-| Justesse des verdicts | **Pas testé** sur de vrais problèmes. Les seuils sont ceux du dossier, à calibrer |
+| Mode performances, fermeture d'applis | Testé sur Windows Server avec une appli d'essai, y compris après un arrêt brutal de Fluide. **Pas testé** sur un PC de joueur ni sur portable |
+| Mise à jour | Lecture de la réponse de GitHub testée. **Le téléchargement réel n'est pas testé** : aucune version n'est publiée |
+| Santé des disques | **Pas testé** sur un disque en mauvais état |
+| Justesse des verdicts | 34 profils simulés. **Pas testé** sur de vrais problèmes. Les seuils sont ceux du dossier, à calibrer |
 
 ## Limites connues
 

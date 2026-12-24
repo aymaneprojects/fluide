@@ -302,7 +302,7 @@ public partial class Fenetre : Window
         var l = _magasin.Tests();
         _coches.IntersectWith(l.Select(t => t.Id));
         ListeTests.ItemsSource = l.Select(t => new LigneTest(t, _coches.Contains(t.Id))).ToList();
-        AideTests.Text = l.Count == 0 ? "Aucun test pour l'instant. Lance un jeu, puis clique sur « Tester 60 secondes »." : "Coche deux tests du même jeu pour les comparer.";
+        AideTests.Text = l.Count == 0 ? "Aucun test pour l'instant. Lance un jeu, puis clique sur « Tester 60 secondes »." : "Coche deux tests du même jeu pour les comparer. Joue la même scène à chaque fois, sinon la différence peut venir de là.";
         var paire = l.Where(t => _coches.Contains(t.Id)).OrderBy(t => t.DateUtc).ToList();
         BlocComparaison.Visibility = Voir(paire.Count == 2);
         if (paire.Count != 2) return;

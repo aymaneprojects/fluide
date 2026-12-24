@@ -25,20 +25,21 @@ Elles sont dans l'onglet **AUTO**. **Tout est éteint au départ** : tu allumes 
 
 | Automatisation | Ce que ça fait | Ce que ça ne fait pas | Pour annuler |
 |---|---|---|---|
-| **Mode performances** | Après 10 secondes de jeu, passe l'alimentation de Windows en « Performances élevées ». Remet ton mode ensuite | Ne change rien sur batterie, ni si ton PC a un mode du fabricant. Ne garantit pas plus de FPS | Éteins l'option. Si Fluide a planté, rouvre-le : il remet ton mode |
-| **Fermer des applis** | Après 10 secondes de jeu, demande aux applis que tu as choisies de se fermer | Ne force jamais. Ne ferme ni Windows, ni les jeux, ni les lanceurs et anti-triches qu'il connaît. Ne rouvre pas les applis ensuite | Retire l'appli de la liste, puis rouvre-la toi-même |
+| **Mode performances** | Après 10 secondes de jeu, passe l'alimentation de Windows en « Performances élevées ». Remet ton mode ensuite, dès que tu passes sur batterie, ou si tu laisses le jeu de côté 5 minutes | Ne change rien sur batterie, ni si ton PC a un mode du fabricant. Ne garantit pas plus de FPS | Éteins l'option. Si Fluide ou le PC a planté, ton mode revient à la prochaine ouverture de ta session Windows, ou quand tu rouvres Fluide |
+| **Fermer des applis** | Après 10 secondes de jeu, demande une fois aux applis que tu as choisies de se fermer. Coche-les dans l'onglet **Applis** | Ne force jamais. Ne ferme ni Windows, ni les jeux, ni les lanceurs et anti-triches qu'il connaît. Ne rouvre pas les applis ensuite | Retire l'appli de la liste, puis rouvre-la toi-même |
 | **Test automatique** | Lance un test après 2 minutes de jeu, une fois par partie | Ne marche pas sans les FPS activés. Ne se lance pas si tu as déjà fait un test pendant la partie | Éteins l'option. Un test se supprime dans **Mes tests** |
-| **Santé du PC** | Vérifie tes disques, la place libre et le dernier redémarrage, à l'ouverture puis toutes les 6 heures hors jeu | Ne répare rien et n'efface rien | Éteins l'option |
+| **Santé du PC** | Vérifie tes disques, la place libre, les arrêts brutaux et le dernier redémarrage, à l'ouverture puis toutes les 6 heures hors jeu | Ne répare rien et n'efface rien. Un triangle à côté de **Mon PC** te dit combien de points regarder | Éteins l'option |
 | **Mises à jour** | Demande à GitHub s'il existe une version plus récente, une fois par jour au plus. Vérifie que le fichier téléchargé est bien celui publié | Ne télécharge rien sans ton accord | Éteins l'option |
-| **Ouvrir avec Windows** | Ouvre Fluide réduit dans la barre des tâches | N'active pas les FPS : fais-le avant de jouer | Éteins l'option dans Fluide |
+| **Ouvrir avec Windows** | Ouvre Fluide réduit dans la barre des tâches | N'active pas les FPS : fais-le avant de jouer | Éteins l'option dans Fluide, ou dans le Gestionnaire des tâches |
 
-Le temps compte seulement quand le jeu est devant toi à l'écran.
+Le temps compte seulement quand le jeu est devant toi à l'écran. Fluide n'agit que pour un jeu dont il est sûr. Pour les autres, choisis « … est bien un jeu » dans la liste **Jeu**.
 
 ## La santé de ton PC
 
 Tout est dans l'onglet **Mon PC**.
 
-- **Disque « à surveiller » ou « en mauvais état » :** copie tout de suite tes fichiers importants ailleurs. Même un disque « en bonne santé » peut lâcher : garde toujours une copie.
+- **Disque « à surveiller » ou « en mauvais état » :** copie tout de suite tes fichiers importants ailleurs. Même un disque sans problème signalé peut lâcher : garde toujours une copie.
+- **Plusieurs arrêts brutaux :** si ce n'était ni toi ni une coupure de courant, fais vérifier l'alimentation et la chaleur du PC.
 - **Disque presque plein :** désinstalle un jeu que tu n'utilises plus.
 - **Pas redémarré depuis 7 jours :** choisis **Redémarrer** dans le menu Démarrer, pas « Arrêter ».
 

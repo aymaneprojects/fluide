@@ -10,6 +10,7 @@ public sealed record StatsImages
     public double FpsMoyen { get; init; }
     /// <summary>99 % des images s'affichent plus vite que cette valeur.</summary>
     public double UnPourcentBas { get; init; }
+    /// <summary>Pesée par le temps : un menu à 600 FPS ne compte que pour les secondes qu'il a duré.</summary>
     public double MedianeMs { get; init; }
     public double PireMs { get; init; }
     public int Saccades { get; init; }
@@ -25,7 +26,7 @@ public sealed record StatsImages
         var r = regles ?? Regles.ParDefaut;
         var tri = images.OrderBy(x => x).ToArray();
         var total = tri.Sum();
-        var mediane = Centile(tri, 50);
+        var mediane = MedianeTemps(tri, total);
         var tolerance = mediane * r.RegulariteTolerancePourcent / 100;
         return new()
         {
@@ -38,6 +39,15 @@ public sealed record StatsImages
             Saccades = tri.Count(x => EstSaccade(x, mediane, r)),
             Regularite = (double)tri.Count(x => Math.Abs(x - mediane) <= tolerance) / tri.Length,
         };
+    }
+
+    /// <summary>La durée d'image atteinte à la moitié du temps de jeu.</summary>
+    private static double MedianeTemps(double[] tri, double total)
+    {
+        var cumul = 0.0;
+        foreach (var x in tri)
+            if ((cumul += x) >= total / 2) return x;
+        return tri[tri.Length - 1];
     }
 
     public static bool EstSaccade(double ms, double medianeMs, Regles r) => ms > r.SaccadeMs && ms > r.SaccadeFoisMediane * medianeMs;

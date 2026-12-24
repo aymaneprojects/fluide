@@ -32,3 +32,7 @@ Une ligne par décision prise. On n'efface pas une ancienne décision, on en ajo
 | 22/12/2026 | Choix technique : C#, .NET Framework 4.8, WPF | Déjà présent dans Windows 11 et Windows 10 à jour : rien d'autre à installer, installateur de moins de 2 Mo |
 | 22/12/2026 | Choix technique : lire les événements d'images de Windows (ETW) directement, sans fournir PresentMon | Une seule appli, et on n'écoute que quatre types d'événements |
 | 22/12/2026 | Toutes les cartes sont acceptées ; la partie Radeon n'apparaît que sur AMD | Par défaut, comme prévu dans le dossier (8.3). D-3 reste à trancher par Aymane |
+| 24/12/2026 | Nouveau style : bleu nuit, turquoise et cobalt, polices Chakra Petch et Barlow, icônes Lucide, nouveau logo | Demande d'Aymane. Remplace les parties 7.3 à 7.5 du dossier. L'ambre reste réservé à ce qui coince |
+| 24/12/2026 | Ajouter des automatisations, toutes éteintes au départ | Demande d'Aymane, avec la santé du PC en priorité. Respecte le principe « ne rien modifier sans accord » : visible, réversible, jamais de force |
+| 24/12/2026 | Mises à jour depuis les Releases GitHub du dépôt | Demande d'Aymane. Rien ne se télécharge sans l'accord du joueur, et chaque Release est publiée par Aymane |
+| 24/12/2026 | Une équipe d'agents avec identité et mémoire, dans `equipe/` | Demande d'Aymane |

@@ -226,10 +226,12 @@ On tutoie, on fait des phrases courtes, on ne fait jamais la leçon.
 
 ### 7.3 Logo
 
-**Idée :** une rangée de barres verticales régulières, dont une seule dépasse. C'est le graphique des images d'un jeu : la barre qui dépasse, c'est la saccade.
+*Mis à jour le 24/12/2026, à la demande d'Aymane (voir [decisions.md](decisions.md)).*
+
+**Idée :** une rangée de barres penchées régulières, dont une seule dépasse. C'est le graphique des images d'un jeu : la barre qui dépasse, c'est la saccade.
 
 - Version complète : symbole et mot « fluide » en minuscules
-- Version icône : 5 barres, la quatrième plus haute et ambre
+- Version icône : 4 barres, la troisième plus haute et ambre, sur une tuile aux coins coupés. Fichier : `app/src/Fluide.App/Assets/logo.svg`
 - Doit rester lisible en 16 × 16 px dans la barre des tâches
 
 ### 7.4 Couleurs
@@ -238,14 +240,15 @@ L'ambre sert **uniquement** à montrer ce qui coince. S'il n'y a pas de problèm
 
 | Rôle | Nom | Code |
 |---|---|---|
-| Fond | Encre | `#10171A` |
-| Panneaux | Ardoise | `#1A2428` |
-| Lignes de séparation | Brume | `#2C3A3F` |
-| Texte principal | Craie | `#E6ECE9` |
-| Texte secondaire | Galet | `#9BABA8` |
-| Fluide, tout va bien | Lagon | `#6FD3C0` |
-| Saccade, attention | Ambre | `#FFB454` |
-| Bloquant | Corail | `#FF6B5E` |
+| Fond | Encre | `#080B17` |
+| Panneaux | Ardoise | `#111730` |
+| Lignes de séparation | Brume | `#2C3866` |
+| Texte principal | Craie | `#F1F4FF` |
+| Texte secondaire | Galet | `#A9B4D6` |
+| Fluide, tout va bien | Lagon | `#1FF0D0` |
+| Élan : dégradés, onglet actif, jauges | Cobalt | `#3F5BFF` |
+| Saccade, attention | Ambre | `#FFA51F` |
+| Bloquant | Corail | `#FF4D5E` |
 
 La couleur ne doit jamais être le seul signal : toujours l'accompagner d'un mot ou d'une icône.
 
@@ -253,8 +256,8 @@ La couleur ne doit jamais être le seul signal : toujours l'accompagner d'un mot
 
 | Usage | Police |
 |---|---|
-| Verdict et chiffres | **Bahnschrift** (style compteur, présente dans Windows) |
-| Textes et boutons | **Segoe UI Variable** (présente dans Windows 11) |
+| Verdict et chiffres | **Chakra Petch** (angles coupés, licence libre OFL, fournie avec l'appli) |
+| Textes et boutons | **Barlow** (licence libre OFL, fournie avec l'appli) |
 
 Les chiffres en direct doivent avoir une largeur fixe pour ne pas trembler. Texte courant : 14 px minimum.
 

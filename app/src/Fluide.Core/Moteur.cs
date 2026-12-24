@@ -18,7 +18,11 @@ public sealed class Moteur
         var imagesMin = _r.ImagesMinimum * min / _r.DureeMinimumSecondes;
         if (s.DureeSecondes < min || s.Nombre < imagesMin) return new(Insuffisant(s, min), Array.Empty<Verdict>());
 
-        var fpsBas = s.FpsMoyen < m.ObjectifFps * (1 - _r.ObjectifTolerancePourcent / 100);
+        var plancher = m.ObjectifFps * (1 - _r.ObjectifTolerancePourcent / 100);
+        // La moyenne peut être gonflée par un menu : la cadence habituelle doit aussi atteindre l'objectif.
+        var habituel = s.MedianeMs > 0 ? 1000 / s.MedianeMs : 0;
+        var fpsBas = s.FpsMoyen < plancher || habituel < plancher;
+        var lenteur = s.FpsMoyen < plancher ? $"{N(s.FpsMoyen)} FPS en moyenne pour un objectif de {m.ObjectifFps}" : $"{N(habituel)} FPS la plupart du temps pour un objectif de {m.ObjectifFps}";
         var saccades = s.SaccadesParMinute >= _r.SaccadesParMinuteBeaucoup;
         var probleme = fpsBas || saccades;
 
@@ -29,19 +33,19 @@ public sealed class Moteur
         var ram = Serie(m, x => x.RamPourcent);
 
         var trouves = new List<Verdict>();
-        var symptome = saccades ? Saccades(s) : $"{N(s.FpsMoyen)} FPS en moyenne pour un objectif de {m.ObjectifFps}";
+        var symptome = saccades ? Saccades(s) : lenteur;
 
-        if (saccades && vram.Moyenne >= _r.VramPourcent)
+        if (saccades && vram.Typique >= _r.VramPourcent)
             trouves.Add(new()
             {
                 Cause = Cause.MemoireVideo, Titre = "La mémoire de ta carte graphique est pleine.",
                 Resume = "Le jeu doit sans cesse décharger et recharger des images.",
                 Confiance = Niveau(vram, x => x >= _r.VramPourcent),
-                Preuves = [$"Mémoire vidéo utilisée à {N(vram.Moyenne!.Value)} %", Saccades(s)],
+                Preuves = [$"Mémoire vidéo utilisée à {N(vram.Typique!.Value)} %", Saccades(s)],
                 Actions = ["Baisse la qualité des textures d'un cran.", "Si ça ne suffit pas, baisse la résolution de rendu (ou « échelle de résolution »). L'image sera un peu moins nette.", "Refais le test pour vérifier."],
             });
 
-        if (saccades && ram.Moyenne >= _r.RamPourcent)
+        if (saccades && ram.Typique >= _r.RamPourcent)
         {
             var lourde = m.Applis.OrderByDescending(a => a.RamMo).FirstOrDefault();
             trouves.Add(new()
@@ -49,65 +53,69 @@ public sealed class Moteur
                 Cause = Cause.Ram, Titre = "La RAM de ton PC est pleine.",
                 Resume = "Windows utilise le disque à la place, et c'est beaucoup plus lent.",
                 Confiance = Niveau(ram, x => x >= _r.RamPourcent),
-                Preuves = [$"RAM utilisée à {N(ram.Moyenne!.Value)} %", Saccades(s)],
+                Preuves = [$"RAM utilisée à {N(ram.Typique!.Value)} %", Saccades(s)],
                 Actions = [lourde is null ? "Ferme les applis dont tu n'as pas besoin." : $"Ferme {lourde.Nom}, qui prend {N(lourde.RamMo)} Mo.",
                     "Redémarre ton PC si tu ne l'as pas fait depuis longtemps.", "Refais le test. Ajouter de la RAM vient seulement en dernier."],
             });
         }
 
-        // Une limite volontaire donne des images très régulières à une cadence connue.
-        var limite = fpsBas && s.Regularite >= _r.RegulariteMinimum && !(carte.Moyenne >= _r.CartePourcent) ? CadenceConnue(1000 / s.MedianeMs, m.FrequenceEcran) : null;
+        // Une limite volontaire donne des images très régulières. Un cœur à fond peut faire pareil : sans V-Sync, on n'accuse pas un réglage.
+        var coeurPlein = coeur.Typique >= _r.CoeurPourcent;
+        var regulier = fpsBas && s.Regularite >= _r.RegulariteMinimum && !(carte.Typique >= _r.CartePourcent)
+            && (m.SynchroVerticale == true || !(coeurPlein || total.Typique >= _r.ProcesseurTotalPourcent));
+        var connue = regulier ? CadenceConnue(habituel, m.FrequenceEcran) : null;
+        // Cadence inhabituelle (72, 90, 120…) : seulement si la carte a clairement de la marge, et sans être aussi sûr.
+        var limite = connue ?? (regulier && carte.Typique < _r.CarteLibrePourcent ? (int)Math.Round(habituel) : (int?)null);
         if (limite is { } l)
             trouves.Add(new()
             {
-                Cause = Cause.FpsLimites, Titre = $"Tes FPS sont bloqués à {l}.",
+                Cause = Cause.FpsLimites, Titre = connue is null ? $"Tes FPS sont sans doute limités à {l}." : $"Tes FPS sont bloqués à {l}.",
                 Resume = "Ton PC peut sans doute faire mieux, mais un réglage l'en empêche.",
-                Confiance = carte.Moyenne < _r.CarteLibrePourcent ? Confiance.Elevee : Confiance.Moyenne,
-                Preuves = Liste($"{N(s.Regularite * 100)} % des images ont presque la même durée", $"{N(s.FpsMoyen)} FPS en moyenne pour un objectif de {m.ObjectifFps}",
-                    carte.Moyenne is { } c0 ? UsageCarte(c0) : null,
+                Confiance = connue is not null && carte.Typique < _r.CarteLibrePourcent ? Confiance.Elevee : Confiance.Moyenne,
+                Preuves = Liste($"{N(s.Regularite * 100)} % des images ont presque la même durée", lenteur,
+                    carte.Typique is { } c0 ? UsageCarte(c0) : null,
                     m.SynchroVerticale == true ? "La synchro verticale est activée dans le jeu" : null),
                 Actions = ["Cherche une limite de FPS dans les réglages du jeu.",
                     m.SynchroVerticale == true ? "Désactive la synchro verticale (V-Sync)." : "Regarde si la synchro verticale (V-Sync) est activée.",
                     "Vérifie aussi la limite dans le logiciel de ta carte graphique."],
             });
 
-        if (probleme && carte.Moyenne >= _r.CartePourcent)
+        if (probleme && carte.Typique >= _r.CartePourcent)
             trouves.Add(!fpsBas ? new()
             {
                 // L'objectif est atteint : la carte à fond est une piste pour les saccades, pas une certitude.
                 Cause = Cause.CarteGraphique, Titre = "Ta carte graphique n'a plus de marge.",
                 Resume = "Ton objectif est atteint, mais elle est à fond, et ça peut créer des saccades.",
                 Confiance = Confiance.Faible,
-                Preuves = [$"Carte graphique utilisée à {N(carte.Moyenne!.Value)} %", symptome],
+                Preuves = [$"Carte graphique utilisée à {N(carte.Typique!.Value)} %", symptome],
                 Actions = [$"Limite les FPS à {m.ObjectifFps} dans les réglages du jeu.", "Baisse la qualité des ombres si ça ne suffit pas.", "Refais le test pour vérifier."],
             } : new()
             {
                 Cause = Cause.CarteGraphique, Titre = "Ta carte graphique est à fond.",
                 Resume = "Elle ne peut pas aller plus vite avec ces réglages.",
                 Confiance = Niveau(carte, x => x >= _r.CartePourcent),
-                Preuves = [$"Carte graphique utilisée à {N(carte.Moyenne!.Value)} %", $"{N(s.FpsMoyen)} FPS en moyenne pour un objectif de {m.ObjectifFps}"],
+                Preuves = [$"Carte graphique utilisée à {N(carte.Typique!.Value)} %", lenteur],
                 Actions = ["Baisse la qualité des ombres.", "Baisse la résolution de rendu, ou active FSR, DLSS ou XeSS si le jeu le propose.", "Refais le test pour vérifier."],
             });
 
-        var coeurPlein = coeur.Moyenne >= _r.CoeurPourcent;
-        if (probleme && limite is null && carte.Moyenne < _r.CartePourcent && (coeurPlein || total.Moyenne >= _r.ProcesseurTotalPourcent))
+        if (probleme && limite is null && carte.Typique < _r.CartePourcent && (coeurPlein || total.Typique >= _r.ProcesseurTotalPourcent))
         {
             var noms = m.Applis.Where(a => a.Processeur >= 2).OrderByDescending(a => a.Processeur).Take(2).Select(a => a.Nom).ToList();
-            var carteLibre = carte.Moyenne < _r.CarteLibrePourcent;
+            var carteLibre = carte.Typique < _r.CarteLibrePourcent;
             var suite = carteLibre ? "la carte attend." : "et ta carte est déjà bien chargée.";
             trouves.Add(new()
             {
                 Cause = Cause.Processeur, Titre = "Ton processeur ralentit le jeu.",
-                Resume = coeurPlein ? $"Un cœur est à {N(coeur.Moyenne!.Value)} %, {suite}" : $"Il est presque à fond, {suite}",
+                Resume = coeurPlein ? $"Un cœur est à {N(coeur.Typique!.Value)} %, {suite}" : $"Il est presque à fond, {suite}",
                 Confiance = !carteLibre ? Confiance.Faible : coeurPlein ? Niveau(coeur, x => x >= _r.CoeurPourcent) : Niveau(total, x => x >= _r.ProcesseurTotalPourcent),
-                Preuves = Liste(UsageCarte(carte.Moyenne!.Value),
-                    coeurPlein ? $"Un cœur du processeur est à {N(coeur.Moyenne!.Value)} %" : $"Processeur utilisé à {N(total.Moyenne!.Value)} % au total", symptome),
+                Preuves = Liste(UsageCarte(carte.Typique!.Value),
+                    coeurPlein ? $"Un cœur du processeur est à {N(coeur.Typique!.Value)} %" : $"Processeur utilisé à {N(total.Typique!.Value)} % au total", symptome),
                 Actions = [noms.Count > 0 ? $"Ferme {string.Join(" et ", noms)}, puis relance le test." : "Ferme les applis en fond, puis relance le test.",
                     "Baisse la distance d'affichage et la densité de foule.", "Refais le test pour vérifier."],
             });
         }
 
-        if (probleme && trouves.Count == 0) trouves.Add(SansCause(s, m, saccades, carte.Moyenne, coeur.Moyenne, vram.Moyenne, ram.Moyenne));
+        if (probleme && trouves.Count == 0) trouves.Add(SansCause(saccades, symptome, carte.Typique, coeur.Typique, vram.Typique, ram.Typique));
         // Le réseau n'explique ni des images en retard ni des FPS trop bas : il passe alors en second.
         if (Reseau(m) is { } reseau) trouves.Add(reseau);
         if (trouves.Count == 0) trouves.Add(ToutVaBien(s, m));
@@ -151,19 +159,19 @@ public sealed class Moteur
 
     private string UsageCarte(double v) => v < _r.CarteLibrePourcent ? $"Ta carte graphique n'est utilisée qu'à {N(v)} %" : $"Carte graphique utilisée à {N(v)} %";
 
-    private Verdict SansCause(StatsImages s, Mesures m, bool saccades, double? carte, double? coeur, double? vram, double? ram)
+    private Verdict SansCause(bool saccades, string symptome, double? carte, double? coeur, double? vram, double? ram)
     {
         var mesureManquante = carte is null || coeur is null;
-        // On ne dit « rien n'est saturé » que si c'est vrai.
-        var haut = Liste(vram >= _r.VramPourcent ? $"mémoire vidéo à {N(vram.Value)} %" : null, ram >= _r.RamPourcent ? $"RAM à {N(ram.Value)} %" : null,
+        // On ne dit « rien vu à fond » que si c'est vrai.
+        var haut = Liste(carte >= _r.CarteLibrePourcent ? $"carte graphique à {N(carte.Value)} %" : null, vram >= _r.VramPourcent ? $"mémoire vidéo à {N(vram.Value)} %" : null, ram >= _r.RamPourcent ? $"RAM à {N(ram.Value)} %" : null,
             coeur >= _r.CoeurPourcent ? $"un cœur du processeur à {N(coeur.Value)} %" : null);
         return new()
         {
             Cause = Cause.SansCauseClaire, Confiance = Confiance.Faible,
             Titre = saccades ? "Le jeu saccade, mais on n'est pas sûr de la raison." : "Le jeu est trop lent, mais on n'est pas sûr de la raison.",
-            Resume = mesureManquante ? "Certaines mesures manquent sur ce PC." : haut.Count > 0 ? "On a une piste, mais elle ne suffit pas à l'expliquer." : "Rien n'est à fond. Ça peut venir du jeu lui-même.",
-            Preuves = [saccades ? Saccades(s) : $"{N(s.FpsMoyen)} FPS en moyenne pour un objectif de {m.ObjectifFps}",
-                haut.Count > 0 ? "À surveiller : " + string.Join(", ", haut) : mesureManquante ? "Carte ou processeur non mesuré" : "Carte graphique, processeur et mémoire ne sont pas à fond"],
+            Resume = mesureManquante ? "Certaines mesures manquent sur ce PC." : haut.Count > 0 ? "On a une piste, mais elle ne suffit pas à l'expliquer." : "On n'a rien vu à fond. Ça peut venir du jeu lui-même.",
+            Preuves = [symptome,
+                haut.Count > 0 ? "À surveiller : " + string.Join(", ", haut) : mesureManquante ? "Carte ou processeur non mesuré" : $"Carte graphique à {N(carte!.Value)} %, cœur le plus chargé à {N(coeur!.Value)} %"],
             Actions = ["Ferme les applis en fond, puis refais le test.", "Désactive les options de ta carte graphique (génération d'images, anti-lag), puis refais le test.",
                 "Vérifie si d'autres joueurs ont le même souci : ça peut venir du jeu."],
         };
@@ -171,8 +179,10 @@ public sealed class Moteur
 
     private static Verdict ToutVaBien(StatsImages s, Mesures m) => new()
     {
-        Cause = Cause.ToutVaBien, Titre = "Tout va bien.", Resume = "Le jeu est fluide et ton objectif est atteint.",
-        Confiance = s.DureeSecondes >= 45 ? Confiance.Elevee : Confiance.Moyenne,
+        // Peu de saccades, mais chacune peut être longue : on ne dit « fluide » que s'il n'y en a aucune.
+        Cause = Cause.ToutVaBien, Titre = s.Saccades == 0 ? "Tout va bien." : "Objectif atteint, avec quelques accrocs.",
+        Resume = s.Saccades == 0 ? "Le jeu est fluide et ton objectif est atteint." : $"L'image la plus longue est restée {N(s.PireMs)} ms à l'écran.",
+        Confiance = s.DureeSecondes >= 45 && s.Saccades == 0 ? Confiance.Elevee : Confiance.Moyenne,
         Preuves = [$"{N(s.FpsMoyen)} FPS en moyenne pour un objectif de {m.ObjectifFps}", Saccades(s)],
     };
 
@@ -188,12 +198,13 @@ public sealed class Moteur
 
     private static IReadOnlyList<string> Liste(params string?[] l) => l.Where(x => x is not null).Select(x => x!).ToList();
 
-    private sealed record SerieMesure(double? Moyenne, IReadOnlyList<double> Valeurs);
+    private sealed record SerieMesure(double? Typique, IReadOnlyList<double> Valeurs);
 
     private static SerieMesure Serie(Mesures m, Func<Releve, double?> f)
     {
         var l = m.Releves.Select(f).Where(x => x is >= 0 and < double.PositiveInfinity).Select(x => x!.Value).ToList();
-        return new(l.Count == 0 ? null : l.Average(), l);
+        // La médiane : quelques secondes de chargement ne changent pas le portrait de la partie.
+        return new(l.Count == 0 ? null : StatsImages.Centile(l.OrderBy(x => x).ToArray(), 50), l);
     }
 
     /// <summary>Confiance selon la part du temps où la condition est vraie, et le nombre de relevés.</summary>

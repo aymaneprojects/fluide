@@ -195,7 +195,7 @@
         <StackPanel Margin="36,28,36,24">
           <TextBlock Text="AUTO" Style="{StaticResource Page}"/>
           <TextBlock Style="{StaticResource Discret}" Margin="0,6,0,14" Text="Tout est éteint tant que tu ne l'allumes pas, et Fluide n'agit que pour un jeu dont il est sûr. Sinon, choisis « … est bien un jeu » dans la liste de l'onglet EN DIRECT."/>
-          <UniformGrid Columns="2" Margin="-6,0">
+          <UniformGrid Rows="1" Margin="-6,0">
             <ui:CoinCoupe Margin="6" Coupe="14" Fond="{StaticResource Ardoise}" Bord="{StaticResource Brume}" Marge="20,16,20,18"><StackPanel>
               <DockPanel><CheckBox x:Name="AutoPerf" DockPanel.Dock="Right" Style="{StaticResource Bascule}" Click="ReglerAuto" VerticalAlignment="Top" AutomationProperties.Name="MODE PERFORMANCES"/><StackPanel Orientation="Horizontal"><ui:Icone Trace="{StaticResource IFusee}" Taille="22" Couleur="{StaticResource Lagon}" Margin="0,0,12,0" VerticalAlignment="Center"/><TextBlock Text="MODE PERFORMANCES" Style="{StaticResource Titre}"/></StackPanel></DockPanel>
               <TextBlock Style="{StaticResource Discret}" Margin="0,8,0,0" Text="Passe Windows en « Performances élevées » pendant ta partie, puis remet ton réglage. Ton PC chauffe et consomme un peu plus. Fais un test avant et après : le gain n'est pas garanti."/>
@@ -204,6 +204,8 @@
               <DockPanel><CheckBox x:Name="AutoTest" DockPanel.Dock="Right" Style="{StaticResource Bascule}" Click="ReglerAuto" VerticalAlignment="Top" AutomationProperties.Name="TEST AUTOMATIQUE"/><StackPanel Orientation="Horizontal"><ui:Icone Trace="{StaticResource IChrono}" Taille="22" Couleur="{StaticResource Lagon}" Margin="0,0,12,0" VerticalAlignment="Center"/><TextBlock Text="TEST AUTOMATIQUE" Style="{StaticResource Titre}"/></StackPanel></DockPanel>
               <TextBlock Style="{StaticResource Discret}" Margin="0,8,0,0" Text="Fait un test sans bruit après 2 minutes de jeu, une fois par partie. Tu vois si ton jeu tourne moins bien qu'avant. Il faut avoir activé les FPS avant de jouer."/>
             </StackPanel></ui:CoinCoupe>
+          </UniformGrid>
+          <UniformGrid Rows="1" Margin="-6,0">
             <ui:CoinCoupe Margin="6" Coupe="14" Fond="{StaticResource Ardoise}" Bord="{StaticResource Brume}" Marge="20,16,20,18"><StackPanel>
               <DockPanel><StackPanel Orientation="Horizontal"><ui:Icone Trace="{StaticResource IFermer}" Taille="22" Couleur="{StaticResource Lagon}" Margin="0,0,12,0" VerticalAlignment="Center"/><TextBlock Text="FERMER MES APPLIS" Style="{StaticResource Titre}"/></StackPanel></DockPanel>
               <TextBlock Style="{StaticResource Discret}" Margin="0,8,0,0" Text="Au début d'une partie, demande à ces applis de se fermer, une seule fois. Jamais de force : si tu as du travail en cours, elles te poseront la question."/>
@@ -214,6 +216,8 @@
               <DockPanel><CheckBox x:Name="AutoSante" DockPanel.Dock="Right" Style="{StaticResource Bascule}" Click="ReglerAuto" VerticalAlignment="Top" AutomationProperties.Name="SANTÉ DU PC"/><StackPanel Orientation="Horizontal"><ui:Icone Trace="{StaticResource ISante}" Taille="22" Couleur="{StaticResource Lagon}" Margin="0,0,12,0" VerticalAlignment="Center"/><TextBlock Text="SANTÉ DU PC" Style="{StaticResource Titre}"/></StackPanel></DockPanel>
               <TextBlock Style="{StaticResource Discret}" Margin="0,8,0,0" Text="Relit l'état des disques, la place libre et tes réglages à l'ouverture, puis toutes les 6 heures, jamais pendant une partie. Ne change rien : l'onglet MON PC te signale ce qui mérite ton attention."/>
             </StackPanel></ui:CoinCoupe>
+          </UniformGrid>
+          <UniformGrid Rows="1" Margin="-6,0">
             <ui:CoinCoupe Margin="6" Coupe="14" Fond="{StaticResource Ardoise}" Bord="{StaticResource Brume}" Marge="20,16,20,18"><StackPanel>
               <DockPanel><CheckBox x:Name="AutoMaj" DockPanel.Dock="Right" Style="{StaticResource Bascule}" Click="ReglerAuto" VerticalAlignment="Top" AutomationProperties.Name="MISES À JOUR"/><StackPanel Orientation="Horizontal"><ui:Icone Trace="{StaticResource IMaj}" Taille="22" Couleur="{StaticResource Lagon}" Margin="0,0,12,0" VerticalAlignment="Center"/><TextBlock Text="MISES À JOUR" Style="{StaticResource Titre}"/></StackPanel></DockPanel>
               <TextBlock Style="{StaticResource Discret}" Margin="0,8,0,0" Text="Demande à GitHub, une fois par jour au plus, s'il y a une version plus récente. Rien ne se télécharge sans ton accord."/>

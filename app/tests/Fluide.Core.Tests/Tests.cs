@@ -309,6 +309,66 @@ public class Tests
         finally { Directory.Delete(dossier, true); }
     }
 
+    // ---------------------------------------------------------------- Verdicts trompeurs trouvés par simulation
+
+    private static Mesures Suite(params (double Fps, double Bruit, int Secondes, Releve R)[] l)
+    {
+        var p = l.Select(x => Partie(x.Fps, x.R, bruit: x.Bruit, secondes: x.Secondes)).ToList();
+        return p[0] with { Images = p.SelectMany(x => x.Images).ToList(), Releves = p.SelectMany(x => x.Releves).ToList() };
+    }
+
+    [Fact] public void DesBlocagesRaresNeSontPasUnJeuFluide()
+    {
+        var m = Partie(177, Calme, saccades: 5, objectif: 144);
+        m = m with { Images = m.Images.Select(x => x >= 60 ? 1240 : x).ToList() };
+        var v = Analyser(m).Principal;
+        Assert.DoesNotContain("fluide", v.Resume);
+        Assert.Contains("1240", v.Resume);
+        Assert.NotEqual(Confiance.Elevee, v.Confiance);
+    }
+
+    [Fact] public void UnMenuRapideNeCachePasUnJeuLent()
+    {
+        var v = Analyser(Suite((600, .1, 12, Calme), (50, .25, 48, Calme with { Carte = 98 }))).Principal;
+        Assert.Equal(Cause.CarteGraphique, v.Cause);
+        Assert.Contains(v.Preuves, p => p.Contains("la plupart du temps"));
+    }
+
+    [Fact] public void UnChargementNeCachePasLaCarteAFond() =>
+        Assert.Equal(Cause.CarteGraphique, Analyser(Suite((55, .25, 12, Calme with { Carte = 15, CoeurMax = 98 }), (55, .25, 48, Calme with { Carte = 98.5 }))).Principal.Cause);
+
+    [Theory] [InlineData(72)] [InlineData(90)] [InlineData(120)]
+    public void UneLimiteInhabituelleEstReconnueSansCertitude(int fps)
+    {
+        var v = Analyser(Partie(fps, Calme with { Carte = 50 }, bruit: .02, objectif: 144)).Principal;
+        Assert.Equal(Cause.FpsLimites, v.Cause);
+        Assert.Contains($"sans doute limités à {fps}", v.Titre);
+        Assert.Equal(Confiance.Moyenne, v.Confiance);
+    }
+
+    [Fact] public void SoixanteFpsReguliersAvecUnCoeurAFondAccusentLeProcesseur()
+    {
+        var m = Partie(60, Calme with { Carte = 60, CoeurMax = 98 }, bruit: .02);
+        Assert.Equal(Cause.Processeur, Analyser(m).Principal.Cause);
+        Assert.Equal(Cause.FpsLimites, Analyser(m with { SynchroVerticale = true }).Principal.Cause);
+    }
+
+    [Fact] public void UneCarteTresChargeeEstSignalee() =>
+        Assert.Contains(Analyser(Partie(55, Calme with { Carte = 93.7 })).Principal.Preuves, p => p.Contains("carte graphique à 94 %"));
+
+    [Fact] public void LeHasardNEstPasUneAmelioration()
+    {
+        // Même jeu, mêmes réglages : seul le hasard décide du nombre de saccades.
+        var alea = new Random(5);
+        TestEnregistre T()
+        {
+            var ms = Enumerable.Range(0, 6000).Select(_ => alea.NextDouble() < 20 / 6000.0 ? 60 : 10 * (.85 + .3 * alea.NextDouble())).ToList();
+            return new() { Executable = "a", Stats = StatsImages.Calculer(ms) };
+        }
+        var faux = Enumerable.Range(0, 300).Count(_ => Comparaison.Entre(T(), T()).Resultat != Resultat.Pareil);
+        Assert.InRange(faux, 0, 24); // 8 % au plus, contre environ 30 % avant
+    }
+
     // ---------------------------------------------------------------- Automatisations
 
     /// <summary>Joue une suite de secondes et note à quel moment chaque ordre tombe.</summary>

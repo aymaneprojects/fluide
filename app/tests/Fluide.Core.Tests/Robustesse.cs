@@ -33,7 +33,8 @@ public class Robustesse
             Assert.Equal(images.Max(), s.PireMs);
             Assert.InRange(s.Regularite, 0, 1);
             Assert.InRange(s.Saccades, 0, n / 2);
-            Assert.InRange(1000 / s.UnPourcentBas, s.MedianeMs - 1e-9, s.PireMs + 1e-9);
+            Assert.InRange(1000 / s.UnPourcentBas, images.Min() - 1e-9, s.PireMs + 1e-9);
+            Assert.InRange(s.MedianeMs, StatsImages.Centile(images.OrderBy(x => x).ToList(), 50) * .5, s.PireMs);
             Assert.InRange(s.FpsMoyen, 1000 / images.Max() - 1e-9, 1000 / images.Min() + 1e-9);
             images.Reverse();
             Assert.Equal(s.Saccades, StatsImages.Calculer(images).Saccades);

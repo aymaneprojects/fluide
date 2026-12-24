@@ -13,9 +13,13 @@ public sealed record Comparaison(Resultat Resultat, string Titre, string Detail)
         if (Manque(avant) || Manque(apres))
             return new(Resultat.Pareil, "On ne peut pas comparer.", "Un des deux tests manque de données.");
 
-        var bas = Sens(a.UnPourcentBas, b.UnPourcentBas, .10, 3);
-        var saccades = -Sens(a.SaccadesParMinute, b.SaccadesParMinute, .30, 5);
         var moyenne = Sens(a.FpsMoyen, b.FpsMoyen, .05, 2);
+        // Des événements rares varient tout seuls d'un test à l'autre, d'environ la racine de leur nombre. Le facteur 2 est une estimation.
+        var hasard = 2 * Math.Sqrt(a.Saccades + b.Saccades) * 60 / Math.Min(a.DureeSecondes, b.DureeSecondes);
+        var saccades = -Sens(a.SaccadesParMinute, b.SaccadesParMinute, .30, Math.Max(5, hasard));
+        // Le 1 % bas bascule d'un coup quand les saccades passent sous 1 % des images : seul, il ne prouve rien.
+        var bas = Sens(a.UnPourcentBas, b.UnPourcentBas, .10, 3);
+        if (bas != moyenne && bas != saccades) bas = 0;
         var score = 2 * bas + 2 * saccades + moyenne;
         var detail = $"1 % bas : {a.UnPourcentBas:0} → {b.UnPourcentBas:0} FPS. Saccades par minute : {a.SaccadesParMinute:0} → {b.SaccadesParMinute:0}.";
         return score >= 2 ? new(Resultat.Mieux, "C'est mieux.", detail)
