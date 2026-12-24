@@ -3,10 +3,11 @@ on:
   push:
     paths: ["app/**", ".github/workflows/windows.yml"]
   workflow_dispatch:
+  workflow_call: # publier.yml repasse par tous ces essais
 permissions:
   contents: read
 concurrency:
-  group: windows-${{ github.ref }}
+  group: ${{ github.workflow }}-${{ github.ref }}
   cancel-in-progress: true
 
 jobs:
@@ -47,7 +48,7 @@ jobs:
           $p = Start-Process "$env:ProgramFiles\Fluide\Fluide.exe" "--captures","$pwd\captures" -PassThru
           if (-not $p.WaitForExit(60000)) { $p.Kill(); throw "Captures bloquées" }
           Get-Content "$env:LOCALAPPDATA\Fluide\erreurs.log" -ErrorAction SilentlyContinue
-          if ((Get-ChildItem captures/*.png).Count -ne 11) { throw "Captures manquantes" }
+          if ((Get-ChildItem captures/*.png).Count -ne 12) { throw "Captures manquantes" }
       - name: Ouvrir et fermer Fluide
         shell: pwsh
         run: |
@@ -80,12 +81,58 @@ jobs:
           python app/tools/comparer.py fluide.json verite.txt presentmon.csv
           if ($LASTEXITCODE) { throw "Mesure fausse" }
           if ((logman query -ets | Select-String "Fluide-Images")) { throw "Session de mesure restée ouverte" }
+      - name: Automatisations
+        shell: pwsh
+        run: |
+          $normal, $perf, $eco = "381b4222-f694-41f0-9685-ff5bb260df2e", "8c5e7fda-e8bf-4a96-9a85-a6e23a8c635c", "a1841308-3541-4fab-bc81-f71556f20b4a"
+          $d = "$pwd\essai-auto"
+          function Note { (Get-ItemProperty HKCU:\Software\Fluide -ErrorAction SilentlyContinue).PlanAvantLeJeu }
+          function UneFois { (Get-ItemProperty HKCU:\Software\Microsoft\Windows\CurrentVersion\RunOnce -ErrorAction SilentlyContinue).FluideRemettre }
+          function Plan { [regex]::Match("$(powercfg /getactivescheme)", "[0-9a-fA-F]{8}(-[0-9a-fA-F]{4}){3}-[0-9a-fA-F]{12}").Value }
+          function Verifier($ok, $quoi) {
+            if (-not $ok) { Get-Content "$d\faits.txt", "$env:LOCALAPPDATA\Fluide\erreurs.log" -ErrorAction SilentlyContinue | Out-Host; throw "Raté : $quoi (plan actif : $(Plan))" }
+            "OK : $quoi" }
+          function Essai($etape) {
+            $p = Start-Process "$env:ProgramFiles\Fluide\Fluide.exe" "--essai-auto",$etape,$d,"AppliEssai" -PassThru
+            if (-not $p.WaitForExit(60000)) { $p.Kill(); throw "Essai « $etape » bloqué" }
+            if ($p.ExitCode) { Verifier $false "essai « $etape », code $($p.ExitCode)" } }
+          powercfg /list
+          Copy-Item app/tools/FauxJeu/bin/Release/net48/FauxJeu.exe "$env:RUNNER_TEMP\AppliEssai.exe"
+          $a = Start-Process "$env:RUNNER_TEMP\AppliEssai.exe" "fenetre" -PassThru
+          for ($i = 0; $i -lt 60 -and $a.MainWindowHandle -eq 0; $i++) { Start-Sleep -Milliseconds 250; $a.Refresh() }
+          Verifier (-not $a.HasExited -and $a.MainWindowHandle -ne 0) "appli d'essai ouverte"
+          powercfg /setactive $normal
+          Verifier ((Plan) -eq $normal) "plan Équilibré au départ"
+          Essai preparer
+          Verifier ((Plan) -eq $perf) "plan Performances pendant la partie"
+          Verifier ((Note) -eq $normal -and (UneFois) -like "*Fluide.exe*--remettre") "ancien plan noté, retour prévu"
+          Verifier ($a.WaitForExit(5000)) "appli d'essai fermée"
+          # Une ligne de plus voudrait dire que Fluide a aussi visé explorer ou svchost.
+          Verifier (@(Get-Content "$d\faits.txt").Count -eq 2) "rien d'autre n'a été touché"
+          Essai remettre
+          Verifier ((Plan) -eq $normal) "plan remis"
+          Verifier (-not (Note) -and -not (UneFois)) "note effacée"
+          Essai preparer
+          Verifier ((Plan) -eq $perf -and (Note)) "deuxième partie"
+          powercfg /setactive $eco
+          Verifier ((Plan) -eq $eco) "plan changé à la main"
+          Essai remettre
+          Verifier ((Plan) -eq $eco) "choix du joueur gardé"
+          Verifier (-not (Note)) "note effacée après le choix du joueur"
+          # Désinstaller après un plantage : le plan doit être remis (vérifié à l'étape suivante).
+          powercfg /setactive $normal
+          Essai preparer
       - name: Désinstaller
         shell: pwsh
         run: |
+          $run = "HKCU:\Software\Microsoft\Windows\CurrentVersion\Run"
+          reg add HKCU\Software\Microsoft\Windows\CurrentVersion\Run /v Fluide /d "Fluide.exe --discret" /f
+          if (-not (Get-ItemProperty $run -Name Fluide -ErrorAction SilentlyContinue)) { throw "Ouverture avec Windows non préparée" }
           Start-Process "$env:ProgramFiles\Fluide\Desinstaller.exe" /S -Wait
           Start-Sleep 5
           if (Test-Path "$env:ProgramFiles\Fluide") { Get-ChildItem "$env:ProgramFiles\Fluide"; throw "Il reste des fichiers" }
+          if ("$(powercfg /getactivescheme)" -notlike "*381b4222-f694-41f0-9685-ff5bb260df2e*") { throw "Plan non remis par la désinstallation" }
+          if (Get-ItemProperty $run -Name Fluide -ErrorAction SilentlyContinue) { throw "Fluide s'ouvrirait encore avec Windows" }
       - uses: actions/upload-artifact@v4
         if: always()
         with:
@@ -95,4 +142,5 @@ jobs:
             captures
             fluide.json
             verite.txt
+            essai-auto
             presentmon.csv

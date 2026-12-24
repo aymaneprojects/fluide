@@ -25,6 +25,8 @@ static unsafe class Programme
     [STAThread]
     static int Main(string[] a)
     {
+        // « FauxJeu fenetre » : une simple appli, pour essayer la fermeture automatique.
+        if (a[0] == "fenetre") { Application.Run(new Form { Text = "Appli d'essai" }); return 0; }
         double ms = double.Parse(a[0], CultureInfo.InvariantCulture);
         int chaque = int.Parse(a[1]);
         double secondes = double.Parse(a[2], CultureInfo.InvariantCulture);

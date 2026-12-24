@@ -19,11 +19,13 @@ public sealed class Magasin
         Directory.CreateDirectory(_tests);
     }
 
-    public void Enregistrer(TestEnregistre t) => Ecrire(Path.Combine(_tests, t.Id + ".json"), t);
+    public void Enregistrer(TestEnregistre t) { Directory.CreateDirectory(_tests); Ecrire(Path.Combine(_tests, t.Id + ".json"), t); }
 
     /// <summary>Du plus récent au plus ancien. Un fichier abîmé est ignoré, pas supprimé.</summary>
-    public List<TestEnregistre> Tests() => Directory.EnumerateFiles(_tests, "*.json").Select(Lire<TestEnregistre>)
-        .Where(t => t is { Stats: not null, Images: not null, Moyennes: not null }).Select(t => t!).OrderByDescending(t => t.DateUtc).ToList();
+    public List<TestEnregistre> Tests() => Directory.CreateDirectory(_tests).EnumerateFiles("*.json").Select(f => (Nom: Path.GetFileNameWithoutExtension(f.Name), T: Lire<TestEnregistre>(f.FullName)))
+        .Where(x => x.T is { Stats: not null, Images: not null, Moyennes: not null, Jeu: not null, Executable: not null } t && t.Id == x.Nom && Entier(t.Diagnostic)).Select(x => x.T!).OrderByDescending(t => t.DateUtc).ToList();
+
+    private static bool Entier(Diagnostic? d) => d is null || d.Autres is not null && d.Autres.Prepend(d.Principal).All(v => v is { Titre: not null, Resume: not null, Preuves: not null, Actions: not null });
 
     public void Supprimer(TestEnregistre t)
     {
@@ -31,7 +33,7 @@ public sealed class Magasin
         if (Guid.TryParseExact(t.Id, "N", out _)) File.Delete(Path.Combine(_tests, t.Id + ".json"));
     }
 
-    public Reglages Reglages() => Lire<Reglages>(_reglages) is { } r && r.Jeux is not null && r.PasDesJeux is not null && r.ObjectifFps is >= 20 and <= 1000 ? r : new();
+    public Reglages Reglages() => Lire<Reglages>(_reglages) is { } r && r.Jeux is not null && r.PasDesJeux is not null && r.AFermer is not null && !r.Jeux.Concat(r.PasDesJeux).Concat(r.AFermer).Contains(null!) && r.ObjectifFps is >= 20 and <= 1000 ? r : new();
 
     public void Enregistrer(Reglages r) => Ecrire(_reglages, r);
 
@@ -60,4 +62,15 @@ public sealed record Reglages
     public IReadOnlyList<string> Jeux { get; init; } = Array.Empty<string>();
     /// <summary>Exécutables pris pour des jeux par erreur, signalés par le joueur.</summary>
     public IReadOnlyList<string> PasDesJeux { get; init; } = Array.Empty<string>();
+
+    // Automatisations : toutes éteintes tant que le joueur ne les allume pas.
+    public bool ModePerformances { get; init; }
+    public bool TestAuto { get; init; }
+    /// <summary>Demander à GitHub, une fois par jour au plus, s'il existe une version plus récente.</summary>
+    public bool ChercherMaj { get; init; }
+    public DateTime DerniereRechercheUtc { get; init; }
+    /// <summary>Relire l'état des disques et du PC à l'ouverture, puis toutes les six heures.</summary>
+    public bool SurveillerSante { get; init; }
+    /// <summary>Exécutables à fermer au début de chaque partie.</summary>
+    public IReadOnlyList<string> AFermer { get; init; } = Array.Empty<string>();
 }

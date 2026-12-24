@@ -4,7 +4,7 @@
 set -euo pipefail
 cd "$(dirname "$0")"
 version=$(sed -n 's:.*<Version>\(.*\)</Version>.*:\1:p' Directory.Build.props)
-rm -rf sortie
+rm -rf sortie src/Fluide.App/bin/Release
 mkdir -p sortie/Fluide
 dotnet build src/Fluide.App -c Release --nologo -v quiet
 src=src/Fluide.App/bin/Release/net48

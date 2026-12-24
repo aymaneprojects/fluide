@@ -1,0 +1,70 @@
+# Prépare une version, sans la publier : la Release reste un brouillon.
+# Aymane la relit, puis clique lui-même sur « Publish release ». Avant ça, aucun joueur ne la voit.
+name: Préparer une version
+run-name: Brouillon de la version ${{ inputs.version }}
+on:
+  workflow_dispatch:
+    inputs:
+      version:
+        description: Retape la version à préparer, par exemple 0.3.0
+        required: true
+        type: string
+permissions: {}
+concurrency:
+  group: publier
+
+jobs:
+  verifier:
+    runs-on: ubuntu-latest
+    timeout-minutes: 5
+    permissions:
+      contents: read
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          persist-credentials: false
+      - name: Version et branche
+        env:
+          VERSION: ${{ inputs.version }}
+        run: |
+          [[ "$GITHUB_REF" == refs/heads/main ]] || { echo "::error::Une version se prépare depuis main, pas depuis $GITHUB_REF_NAME"; exit 1; }
+          n='(0|[1-9][0-9]*)'
+          [[ "$VERSION" =~ ^$n\.$n\.$n$ ]] || { echo "::error::Écris la version comme 0.3.0, sans « v »"; exit 1; }
+          prevue=$(sed -n 's:.*<Version>\(.*\)</Version>.*:\1:p' app/Directory.Build.props)
+          [[ "$VERSION" == "$prevue" ]] || { echo "::error::Tu as tapé $VERSION, mais app/Directory.Build.props dit $prevue"; exit 1; }
+
+  # Les mêmes essais qu'à chaque changement, puis on garde exactement l'installateur essayé.
+  essais:
+    needs: verifier
+    permissions:
+      contents: read
+    uses: ./.github/workflows/windows.yml
+
+  brouillon:
+    needs: essais
+    runs-on: ubuntu-latest
+    timeout-minutes: 5
+    permissions:
+      contents: write # créer le brouillon
+    steps:
+      - uses: actions/download-artifact@v4
+        with:
+          name: fluide
+          path: essaye
+      - name: Release brouillon
+        env:
+          VERSION: ${{ inputs.version }}
+          GH_TOKEN: ${{ github.token }}
+          GH_REPO: ${{ github.repository }}
+        run: |
+          cd essaye/app/sortie
+          f="Fluide-Installation-$VERSION.exe"
+          sha256sum -c "$f.sha256"
+          # Une version sortie ne se remplace pas : on change de numéro.
+          prises=$(gh release list --limit 1000 --json tagName --jq '.[].tagName' && gh api --paginate "repos/$GH_REPO/tags" --jq '.[].name')
+          if grep -Fxq "v$VERSION" <<< "$prises"; then echo "::error::La version $VERSION existe déjà, publiée ou en brouillon"; exit 1; fi
+          printf '%s\n' "Fluide $VERSION, pour Windows 10 à jour et Windows 11, 64 bits." "" \
+            "L'installateur n'est pas signé : Windows peut afficher un avertissement." "" \
+            "SHA-256 : \`$(cut -c1-64 "$f.sha256")\`" > notes.md
+          gh release create "v$VERSION" "$f" "$f.sha256" --draft --target "$GITHUB_SHA" --title "Fluide $VERSION" --notes-file notes.md
+          echo "Brouillon prêt. Rien n'est publié : relis-le dans l'onglet Releases." >> "$GITHUB_STEP_SUMMARY"

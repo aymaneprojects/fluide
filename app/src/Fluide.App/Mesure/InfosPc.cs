@@ -1,3 +1,4 @@
+using System.Diagnostics.Eventing.Reader;
 using System.Management;
 using System.Runtime.InteropServices;
 using Fluide.Core;
@@ -22,6 +23,9 @@ internal static class InfosPc
         Essayer(l, "RAM", Ram);
         Essayer(l, "Écran", Ecrans);
         Essayer(l, "Alimentation", () => [Alimentation()]);
+        Essayer(l, "Santé des disques", SanteDisques);
+        Essayer(l, "Arrêts brutaux", () => [ArretsBrutaux()]);
+        Essayer(l, "Dernier redémarrage", () => [Redemarrage()]);
         Essayer(l, "Espace disque", () => Disques(disquesDesJeux));
         // Un Ryzen a souvent une puce AMD intégrée à côté d'une carte NVIDIA : seule la carte principale compte.
         var amd = cartes.OrderByDescending(c => c.VramGo).FirstOrDefault()?.EstAmd == true;
@@ -34,18 +38,20 @@ internal static class InfosPc
         try
         {
             var r = f().ToList();
-            l.AddRange(r.Count > 0 ? r : [new Controle(nom, "Non lu", Niveau.Info)]);
+            l.AddRange(r.Count > 0 ? r : [new Controle(nom, "On n'a pas pu le vérifier", Niveau.Info)]);
         }
-        catch (Exception e) when (e is ManagementException or COMException or IOException or UnauthorizedAccessException or InvalidOperationException or ArgumentException or FormatException or InvalidCastException)
+        catch (Exception e) when (e is ManagementException or COMException or IOException or UnauthorizedAccessException or InvalidOperationException or ArgumentException or FormatException or InvalidCastException or EventLogException)
         {
             Journal.Ecrire(e);
-            l.Add(new(nom, "Non lu", Niveau.Info));
+            l.Add(new(nom, "On n'a pas pu le vérifier", Niveau.Info));
         }
     }
 
-    private static List<Dictionary<string, object?>> Wmi(string classe, params string[] champs)
+    private static List<Dictionary<string, object?>> Wmi(string classe, params string[] champs) => WmiDans(@"root\cimv2", classe, champs);
+
+    private static List<Dictionary<string, object?>> WmiDans(string espace, string classe, params string[] champs)
     {
-        using var r = new ManagementObjectSearcher($"SELECT {string.Join(",", champs)} FROM {classe}");
+        using var r = new ManagementObjectSearcher(espace, $"SELECT {string.Join(",", champs)} FROM {classe}");
         using var c = r.Get();
         var res = new List<Dictionary<string, object?>>();
         foreach (var o in c)
@@ -83,7 +89,7 @@ internal static class InfosPc
         // 2133, 2400 et 2666 sont les vitesses par défaut de la DDR4 : souvent un profil XMP/EXPO éteint, mais pas toujours.
         var defaut = !lente && reelle is 2133 or 2400 or 2666;
         yield return new("Vitesse de la RAM", $"{reelle:0} MT/s" + (lente ? $" (prévue pour {prevue:0})" : ""), lente ? Niveau.ACorriger : defaut ? Niveau.Info : Niveau.Bon,
-            lente ? "Ta RAM tourne moins vite que prévu. Cherche le réglage XMP, DOCP ou EXPO dans le BIOS."
+            lente ? "Ta RAM tourne moins vite que prévu. Le réglage s'appelle XMP, DOCP ou EXPO. Il est dans le BIOS, l'écran de réglages du PC avant Windows. Si tu ne l'as jamais ouvert, fais-toi aider."
             : defaut ? "C'est une vitesse par défaut. Si tes barrettes sont vendues pour plus, active XMP, DOCP ou EXPO dans le BIOS." : null);
     }
 
@@ -103,9 +109,7 @@ internal static class InfosPc
     {
         if (System.Windows.Forms.SystemInformation.PowerStatus.PowerLineStatus == System.Windows.Forms.PowerLineStatus.Offline)
             return new("Alimentation", "Sur batterie", Niveau.ACorriger, "Branche ton PC : sur batterie, il ralentit pour tenir plus longtemps.");
-        if (Natif.PowerGetActiveScheme(IntPtr.Zero, out var p) != 0) return new("Alimentation", "Non lu", Niveau.Info);
-        var g = Marshal.PtrToStructure<Guid>(p);
-        Natif.LocalFree(p);
+        if (Natif.PlanActif() is not { } g) return new("Alimentation", "On n'a pas pu le vérifier", Niveau.Info);
         // Le curseur « Mode d'alimentation » de Windows 11 se pose par-dessus le plan classique.
         try
         {
@@ -120,6 +124,40 @@ internal static class InfosPc
             "8c5e7fda-e8bf-4a96-9a85-a6e23a8c635c" or "e9a42b02-d5df-448d-aa00-03f14749eb61" => new("Alimentation", "Performances élevées", Niveau.Bon),
             _ => new("Alimentation", "Mode personnalisé", Niveau.Info),
         };
+    }
+
+    /// <summary>L'avis de Windows, tiré de l'autodiagnostic des disques. Lecture seule, sans droits particuliers.</summary>
+    private static IEnumerable<Controle> SanteDisques()
+    {
+        foreach (var d in WmiDans(@"root\Microsoft\Windows\Storage", "MSFT_PhysicalDisk", "FriendlyName", "HealthStatus"))
+        {
+            var (etat, niveau, conseil) = d["HealthStatus"] is null ? ("état inconnu", Niveau.Info, null) : Nombre(d["HealthStatus"]) switch
+            {
+                0 => ("aucun problème signalé par Windows", Niveau.Bon, (string?)null),
+                1 => ("à surveiller", Niveau.ACorriger, "Windows a vu un signe de fatigue sur ce disque. Copie tes fichiers importants ailleurs dès maintenant."),
+                2 => ("en mauvais état", Niveau.ACorriger, "Ce disque peut lâcher. Copie tes fichiers importants ailleurs tout de suite, puis fais-le remplacer."),
+                _ => ("état inconnu", Niveau.Info, null),
+            };
+            yield return new("Santé du disque", $"{Texte(d["FriendlyName"])}, {etat}", niveau, conseil);
+        }
+    }
+
+    /// <summary>Événement 41 de Windows : le PC a redémarré sans s'être éteint normalement.</summary>
+    private static Controle ArretsBrutaux()
+    {
+        const string q = "*[System[Provider[@Name='Microsoft-Windows-Kernel-Power'] and EventID=41 and TimeCreated[timediff(@SystemTime) <= 2592000000]]]";
+        using var r = new EventLogReader(new EventLogQuery("System", PathType.LogName, q));
+        var n = 0;
+        for (EventRecord? e; n < 100 && (e = r.ReadEvent()) is not null; n++) e.Dispose();
+        return new("Arrêts brutaux", n == 0 ? "Aucun depuis 30 jours" : $"{n} depuis 30 jours", n >= 2 ? Niveau.ACorriger : n == 1 ? Niveau.Info : Niveau.Bon,
+            n >= 2 ? "Le PC s'est éteint d'un coup plusieurs fois : écran bleu, coupure de courant ou bouton maintenu. Si ce n'était ni toi ni le courant, fais vérifier l'alimentation et la chaleur." : null);
+    }
+
+    private static Controle Redemarrage()
+    {
+        var jours = (int)TimeSpan.FromMilliseconds(Natif.GetTickCount64()).TotalDays;
+        return new("Dernier redémarrage", jours == 0 ? "Il y a moins d'un jour" : $"Il y a {jours} jour{(jours > 1 ? "s" : "")}", jours >= 7 ? Niveau.ACorriger : Niveau.Bon,
+            jours >= 7 ? "Choisis « Redémarrer » dans le menu Démarrer. « Arrêter » ne suffit pas toujours : Windows ne repart pas toujours de zéro." : null);
     }
 
     private static IEnumerable<Controle> Disques(IReadOnlyCollection<string> jeux)

@@ -21,9 +21,12 @@
     <PackageReference Include="Microsoft.Diagnostics.Tracing.TraceEvent" Version="3.1.23" />
     <PackageReference Include="PolySharp" Version="1.15.0" PrivateAssets="all" />
     <Reference Include="System.Management" />
+    <Reference Include="System.Net.Http" />
     <Reference Include="System.Windows.Forms" />
     <Using Include="System.IO" />
     <Resource Include="Assets\fluide.ico" />
+    <Resource Include="Assets\Polices\*.ttf" />
+    <Resource Include="Assets\Photos\*.jpg" />
     <None Include="regles.json" CopyToOutputDirectory="PreserveNewest" />
   </ItemGroup>
 </Project>

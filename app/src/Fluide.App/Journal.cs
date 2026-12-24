@@ -4,7 +4,10 @@ namespace Fluide.App;
 internal static class Journal
 {
     /// <summary>Peut être celui d'un autre compte : voir la relance en administrateur.</summary>
-    public static string Dossier { get; set; } = Path.Combine(Environment.GetFolderPath(Environment.SpecialFolder.LocalApplicationData), "Fluide");
+    public static string Dossier { get; set; } = ParDefaut;
+    private static string ParDefaut => Path.Combine(Environment.GetFolderPath(Environment.SpecialFolder.LocalApplicationData), "Fluide");
+    /// <summary>Faux quand un autre compte Windows a donné son accord à la place du joueur.</summary>
+    public static bool CompteDuJoueur => string.Equals(Dossier, ParDefaut, StringComparison.OrdinalIgnoreCase);
     private static readonly object Verrou = new();
     private static string? _derniere;
 

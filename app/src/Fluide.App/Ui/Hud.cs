@@ -1,6 +1,8 @@
 using System.Windows;
 using System.Windows.Controls;
+using System.Windows.Documents;
 using System.Windows.Media;
+using System.Windows.Media.Imaging;
 
 namespace Fluide.App.Ui;
 
@@ -50,9 +52,9 @@ public class CoinCoupe : Decorator
 /// <summary>Une mesure façon HUD : grand chiffre, libellé, jauge. Passe en ambre, avec un mot, quand c'est elle qui coince.</summary>
 public sealed class Tuile : CoinCoupe
 {
-    private readonly TextBlock _valeur = new() { FontSize = 30, FontWeight = FontWeights.Bold, FontStretch = FontStretches.Condensed, TextWrapping = TextWrapping.NoWrap };
+    private readonly TextBlock _valeur = new() { FontSize = 27, FontWeight = FontWeights.Bold, TextWrapping = TextWrapping.NoWrap };
     private readonly TextBlock _libelle = new() { FontSize = 14, TextWrapping = TextWrapping.NoWrap, TextTrimming = TextTrimming.CharacterEllipsis };
-    private readonly Grid _jauge = new() { Height = 3, Margin = new(0, 8, 0, 0) };
+    private readonly Grid _jauge = new() { Height = 4, Margin = new(0, 8, 0, 0) };
     private readonly Border _plein = new() { HorizontalAlignment = HorizontalAlignment.Left };
     private double? _niveau;
     private bool _coince;
@@ -69,7 +71,6 @@ public sealed class Tuile : CoinCoupe
         foreach (var e in new UIElement[] { _valeur, _libelle, _jauge }) p.Children.Add(e);
         Child = p;
         _valeur.FontFamily = (FontFamily)Application.Current.FindResource("Chiffres");
-        _valeur.Typography.NumeralAlignment = FontNumeralAlignment.Tabular;
         Fond = Couleur("Ardoise");
         Dessiner();
     }
@@ -94,7 +95,7 @@ public sealed class Tuile : CoinCoupe
         _libelle.ToolTip = _coince ? "C'est ici que ça coince." : null;
         Bord = Couleur(_coince ? "Ambre" : "Brume");
         _jauge.Visibility = _niveau is null ? Visibility.Hidden : Visibility.Visible;
-        _plein.Background = Couleur(_coince ? "Ambre" : "Lagon");
+        _plein.Background = Couleur(_coince ? "Ambre" : "Elan");
         _plein.Width = _jauge.ActualWidth * Math.Max(0, Math.Min(100, _niveau ?? 0)) / 100;
     }
 }
@@ -105,7 +106,7 @@ public sealed class Tuile : CoinCoupe
 /// </summary>
 public sealed class Decor : FrameworkElement
 {
-    private Color _halo = (Color)ColorConverter.ConvertFromString("#6FD3C0");
+    private Color _halo = (Color)ColorConverter.ConvertFromString("#1FF0D0");
 
     public void Allumer(Brush b)
     {
@@ -120,7 +121,9 @@ public sealed class Decor : FrameworkElement
         var zone = new Rect(0, 0, l, h);
         d.PushClip(new RectangleGeometry(zone));
         Color A(byte a) => Color.FromArgb(a, _halo.R, _halo.G, _halo.B);
-        d.DrawRectangle(new RadialGradientBrush(A(58), A(0)) { Center = new(.12, 0), GradientOrigin = new(.12, 0), RadiusX = .75, RadiusY = .8 }, null, zone);
+        d.DrawRectangle(new RadialGradientBrush(A(40), A(0)) { Center = new(.12, 0), GradientOrigin = new(.12, 0), RadiusX = .75, RadiusY = .8 }, null, zone);
+        // Fond bleu profond, à l'opposé du halo.
+        d.DrawRectangle(new RadialGradientBrush(Color.FromArgb(70, 0x3F, 0x5B, 0xFF), Color.FromArgb(0, 0x3F, 0x5B, 0xFF)) { Center = new(.95, .05), GradientOrigin = new(.95, .05), RadiusX = .7, RadiusY = .9 }, null, zone);
         var degrade = new LinearGradientBrush(A(0), A(34), new Point(0, 1), new Point(1, 0));
         // Rayures de vitesse, en haut à droite, comme sur une affiche de jeu.
         foreach (var (x, large) in new[] { (.70, 90.0), (.82, 34.0), (.875, 12.0), (.91, 150.0) })
@@ -134,5 +137,54 @@ public sealed class Decor : FrameworkElement
             d.DrawGeometry(degrade, null, g);
         }
         d.Pop();
+    }
+}
+
+/// <summary>Une icône au trait. Prend la couleur du texte autour d'elle.</summary>
+public sealed class Icone : FrameworkElement
+{
+    public static readonly DependencyProperty TraceProperty = DependencyProperty.Register(nameof(Trace), typeof(Geometry), typeof(Icone), new FrameworkPropertyMetadata(null, FrameworkPropertyMetadataOptions.AffectsRender));
+    public static readonly DependencyProperty CouleurProperty = TextElement.ForegroundProperty.AddOwner(typeof(Icone), new FrameworkPropertyMetadata(SystemColors.ControlTextBrush, FrameworkPropertyMetadataOptions.Inherits | FrameworkPropertyMetadataOptions.AffectsRender));
+    public Geometry? Trace { get => (Geometry?)GetValue(TraceProperty); set => SetValue(TraceProperty, value); }
+    public Brush Couleur { get => (Brush)GetValue(CouleurProperty); set => SetValue(CouleurProperty, value); }
+    public double Taille { get; set; } = 18;
+
+    protected override Size MeasureOverride(Size s) => new(Taille, Taille);
+
+    protected override void OnRender(DrawingContext d)
+    {
+        d.PushTransform(new ScaleTransform(Taille / 24, Taille / 24));
+        d.DrawGeometry(null, new Pen(Couleur, 2) { StartLineCap = PenLineCap.Round, EndLineCap = PenLineCap.Round, LineJoin = PenLineJoin.Round }, Trace);
+        d.Pop();
+    }
+}
+
+/// <summary>
+/// Photo de fond, assombrie du côté du texte pour qu'il reste lisible.
+/// Assets/Photos/[Nom].jpg ; sans ce fichier, rien ne s'affiche et l'écran reste complet.
+/// </summary>
+public sealed class Photo : FrameworkElement
+{
+    private ImageSource? _image;
+    private string _nom = "";
+
+    public string Nom
+    {
+        get => _nom;
+        set
+        {
+            _nom = value;
+            try { _image = new BitmapImage(new Uri($"pack://application:,,,/Assets/Photos/{value}.jpg")); }
+            catch (IOException) { _image = null; }
+        }
+    }
+
+    protected override void OnRender(DrawingContext d)
+    {
+        if (_image is null) return;
+        var zone = new Rect(0, 0, ActualWidth, ActualHeight);
+        d.DrawRectangle(new ImageBrush(_image) { Stretch = Stretch.UniformToFill }, null, zone);
+        var nuit = ((SolidColorBrush)FindResource("Encre")).Color;
+        d.DrawRectangle(new LinearGradientBrush(Color.FromArgb(245, nuit.R, nuit.G, nuit.B), Color.FromArgb(150, nuit.R, nuit.G, nuit.B), new Point(0, 0), new Point(1, 0)), null, zone);
     }
 }

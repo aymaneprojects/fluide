@@ -2,7 +2,11 @@ using Fluide.Core;
 
 namespace Fluide.App.Mesure;
 
-internal sealed record Jeu(int Pid, string Executable, string Nom, bool AntiTriche = false);
+internal sealed record Jeu(int Pid, string Executable, string Nom, bool AntiTriche = false)
+{
+    /// <summary>Dans un dossier de jeux connu, ou désigné par le joueur. Sinon ce peut être une vidéo : on mesure, sans rien automatiser.</summary>
+    public bool Sur { get; init; }
+}
 
 internal enum PhaseTest { Aucun, AttendLeJeu, EnCours }
 
@@ -150,7 +154,9 @@ internal sealed class Sonde : IDisposable
     {
         if (Natif.Chemin(pid) is not { } chemin) return;
         Oublier();
-        _jeu = new(pid, Path.GetFileName(chemin), NomDuJeu(chemin), AntiTricheActif(chemin));
+        bool choisi;
+        lock (_verrou) choisi = _choisis.Contains(Path.GetFileName(chemin));
+        _jeu = new(pid, Path.GetFileName(chemin), NomDuJeu(chemin), AntiTricheActif(chemin)) { Sur = choisi || Processus.EstCheminDeJeu(chemin) };
         _images.Suivi = pid;
     }
 

@@ -20,6 +20,7 @@ public sealed record StatsImages
 
     public static StatsImages Calculer(IReadOnlyList<double> images, Regles? regles = null)
     {
+        images = images.Where(x => x is >= 0 and < double.PositiveInfinity).ToList();
         if (images.Count == 0) return Vide;
         var r = regles ?? Regles.ParDefaut;
         var tri = images.OrderBy(x => x).ToArray();

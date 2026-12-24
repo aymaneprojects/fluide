@@ -120,7 +120,7 @@ public class Tests
     {
         var v = Analyser(Partie(50, Calme with { RamUtiliseeGo = 15.5, VramUtiliseeGo = 9.95 })).Principal;
         Assert.Equal(Cause.SansCauseClaire, v.Cause);
-        Assert.DoesNotContain(v.Preuves, p => p.Contains("ne sont pas saturés"));
+        Assert.DoesNotContain(v.Preuves, p => p.Contains("ne sont pas à fond"));
         Assert.Contains("RAM à 97 %", v.Preuves[1]);
     }
 
@@ -307,5 +307,99 @@ public class Tests
             Assert.Equal(["a.exe"], m.Reglages().Jeux);
         }
         finally { Directory.Delete(dossier, true); }
+    }
+
+    // ---------------------------------------------------------------- Automatisations
+
+    /// <summary>Joue une suite de secondes et note à quel moment chaque ordre tombe.</summary>
+    private static List<(int S, Ordre O)> Jouer(int secondes, Func<int, (int Jeu, bool Devant)> scene, bool fps = true, bool auto = true, Func<int, bool>? test = null)
+    {
+        var a = new Automate();
+        return Enumerable.Range(0, secondes).SelectMany(s => { var (j, d) = scene(s); return a.Tour(j, d, fps, test?.Invoke(s) == true, auto, s * 1000.0).Select(o => (s, o)); }).ToList();
+    }
+
+    private const Ordre P = Ordre.Performances, F = Ordre.FermerApplis, T = Ordre.Tester, R = Ordre.Remettre;
+
+    [Fact] public void UnePartieDonneChaqueOrdreUneSeuleFois() =>
+        Assert.Equal([(10, P), (10, F), (120, T), (300, R)], Jouer(400, s => (s < 300 ? 7 : 0, true)));
+
+    [Fact] public void LeTempsHorsDuJeuNeComptePas() => Assert.Equal([(41, P), (41, F)], Jouer(60, s => (7, s is < 5 or > 35)));
+
+    [Fact] public void UnPassageEclairNeDeclencheRien() => Assert.Empty(Jouer(60, s => (s < 8 ? 7 : 0, true)));
+
+    [Fact] public void AlternerDeuxJeuxNeRefermePasLesApplis() =>
+        Assert.Equal([(10, P), (10, F), (50, R), (60, P), (60, F), (100, R), (110, P)], Jouer(120, s => (s is < 50 or >= 100 ? 7 : 8, true), auto: false));
+
+    [Fact] public void UnJeuOublieRendLeModeNormalPuisReprend() =>
+        Assert.Equal([(10, P), (10, F), (319, R), (1009, P)], Jouer(1100, s => (7, s is < 20 or >= 1000), auto: false));
+
+    [Fact] public void PasDeTestAutoSansAccordSansFpsOuApresUnTestManuel()
+    {
+        Assert.DoesNotContain(Jouer(300, _ => (7, true), auto: false), x => x.O == T);
+        Assert.DoesNotContain(Jouer(300, _ => (7, true), fps: false), x => x.O == T);
+        Assert.DoesNotContain(Jouer(300, _ => (7, true), test: s => s is > 30 and < 90), x => x.O == T);
+    }
+
+    [Fact] public void LaVeilleNEstPasDuTempsDeJeu()
+    {
+        var a = new Automate();
+        a.Tour(7, true, true, false, true, 0);
+        Assert.Empty(a.Tour(7, true, true, false, true, 3_600_000));
+    }
+
+    [Fact] public void ChangerSesApplisNeFaitPasOublierDeRemettreLeMode()
+    {
+        var a = new Automate();
+        for (var s = 0; s < 20; s++) a.Tour(7, true, true, false, false, s * 1000);
+        a.RefermerApplis();
+        Assert.Equal([R], a.Tour(0, false, true, false, false, 20_000));
+    }
+
+    [Fact] public void ChangerSesApplisRelanceUnPassage()
+    {
+        var a = new Automate();
+        for (var s = 0; s < 20; s++) a.Tour(7, true, true, false, false, s * 1000);
+        Assert.Empty(a.Tour(7, true, true, false, false, 20_000));
+        a.RefermerApplis();
+        Assert.Equal([F], a.Tour(7, true, true, false, false, 21_000));
+    }
+
+    [Fact] public void LAlimentationRespecteLesChoixDuJoueur()
+    {
+        Assert.True(Alimentation.PeutPasser(Alimentation.Normal, false));
+        Assert.True(Alimentation.PeutPasser(Alimentation.Economie, false));
+        Assert.False(Alimentation.PeutPasser(Alimentation.Normal, true));
+        Assert.False(Alimentation.PeutPasser(Alimentation.Performances, false));
+        Assert.False(Alimentation.PeutPasser(Guid.NewGuid(), false));
+        Assert.True(Alimentation.FautRemettre(Alimentation.Performances));
+        Assert.False(Alimentation.FautRemettre(Alimentation.Normal));
+    }
+
+    private static string Publication(string tag = "v0.4.0", string nom = "Fluide-Installation-0.4.0.exe", string hote = "https://github.com/aymaneprojects/fluide/releases/download", string? digest = null, string plus = "") =>
+        $$"""{"tag_name":"{{tag}}",{{plus}}"assets":[{"name":"notes.txt"},{"name":"{{nom}}","size":1700000,"browser_download_url":"{{hote}}/{{tag}}/{{nom}}","digest":"{{digest ?? "sha256:" + new string('A', 64)}}"}]}""";
+
+    [Fact] public void UneMiseAJourValideEstReconnue()
+    {
+        var p = MiseAJour.Lire(Publication())!;
+        Assert.Equal(new Version(0, 4, 0), p.Version);
+        Assert.Equal(new string('a', 64), p.Sha256);
+        Assert.True(MiseAJour.PlusRecente(p, new(0, 3, 0, 0)));
+        Assert.False(MiseAJour.PlusRecente(p, new(0, 4, 0, 0)));
+        Assert.False(MiseAJour.PlusRecente(p, new(0, 10, 0, 0)));
+    }
+
+    [Fact] public void UneMiseAJourDouteuseEstRefusee()
+    {
+        foreach (var j in new[] { "", "{}", "[]", """{"message":"Not Found"}""", """{"tag_name":"v0.4.0","assets":[3]}""", Publication(hote: "https://exemple.com"), Publication(hote: "https://github.com/autre/fluide/releases/download"),
+            Publication(nom: "autre.exe"), Publication(tag: "derniere"), Publication(digest: ""), Publication(digest: "md5:1234"), Publication(digest: "sha256:" + new string('z', 64)),
+            Publication(plus: "\"draft\":true,"), Publication(plus: "\"prerelease\":true,") })
+            Assert.Null(MiseAJour.Lire(j));
+    }
+
+    [Fact] public void LesAutomatisationsSontEteintesAuDepart()
+    {
+        var r = new Reglages();
+        Assert.False(r.ModePerformances || r.TestAuto || r.ChercherMaj || r.SurveillerSante || r.MesurerFpsAuDemarrage);
+        Assert.Empty(r.AFermer);
     }
 }

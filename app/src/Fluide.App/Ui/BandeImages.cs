@@ -11,7 +11,7 @@ namespace Fluide.App.Ui;
 public sealed class BandeImages : FrameworkElement
 {
     private const double Largeur = 3, Pas = 5;
-    private static readonly Brush Lagon = Gele("#6FD3C0"), Ambre = Gele("#FFB454"), Brume = Gele("#2C3A3F");
+    private static readonly Brush Lagon = Gele("#1FF0D0"), Ambre = Gele("#FFA51F"), Brume = Gele("#2C3866");
     private IReadOnlyList<double> _images = Array.Empty<double>();
     private double _mediane;
     private Regles _regles = Regles.ParDefaut;

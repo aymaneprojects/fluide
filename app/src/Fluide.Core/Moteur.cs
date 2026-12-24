@@ -38,7 +38,7 @@ public sealed class Moteur
                 Resume = "Le jeu doit sans cesse décharger et recharger des images.",
                 Confiance = Niveau(vram, x => x >= _r.VramPourcent),
                 Preuves = [$"Mémoire vidéo utilisée à {N(vram.Moyenne!.Value)} %", Saccades(s)],
-                Actions = ["Baisse la qualité des textures d'un cran.", "Baisse la résolution de rendu si ça ne suffit pas.", "Refais le test pour vérifier."],
+                Actions = ["Baisse la qualité des textures d'un cran.", "Si ça ne suffit pas, baisse la résolution de rendu (ou « échelle de résolution »). L'image sera un peu moins nette.", "Refais le test pour vérifier."],
             });
 
         if (saccades && ram.Moyenne >= _r.RamPourcent)
@@ -63,11 +63,11 @@ public sealed class Moteur
                 Cause = Cause.FpsLimites, Titre = $"Tes FPS sont bloqués à {l}.",
                 Resume = "Ton PC peut sans doute faire mieux, mais un réglage l'en empêche.",
                 Confiance = carte.Moyenne < _r.CarteLibrePourcent ? Confiance.Elevee : Confiance.Moyenne,
-                Preuves = Liste($"{N(s.Regularite * 100)} % des images ont presque la même durée",
+                Preuves = Liste($"{N(s.Regularite * 100)} % des images ont presque la même durée", $"{N(s.FpsMoyen)} FPS en moyenne pour un objectif de {m.ObjectifFps}",
                     carte.Moyenne is { } c0 ? UsageCarte(c0) : null,
                     m.SynchroVerticale == true ? "La synchro verticale est activée dans le jeu" : null),
                 Actions = ["Cherche une limite de FPS dans les réglages du jeu.",
-                    m.SynchroVerticale == true ? "Désactive la synchro verticale." : "Regarde si la synchro verticale est activée.",
+                    m.SynchroVerticale == true ? "Désactive la synchro verticale (V-Sync)." : "Regarde si la synchro verticale (V-Sync) est activée.",
                     "Vérifie aussi la limite dans le logiciel de ta carte graphique."],
             });
 
@@ -133,7 +133,7 @@ public sealed class Moteur
             Titre = "Ta connexion est instable.",
             Resume = chezToi ? "Le problème est entre ton PC et ta box." : box is null ? "On n'a pas pu tester ta box séparément." : "Ta box répond bien : le problème est après elle.",
             Confiance = net.Envois < 30 ? Confiance.Faible : box is null ? Confiance.Moyenne : Confiance.Elevee,
-            Preuves = Liste($"{net.PertesPourcent.ToString("0.#", Fr)} % des messages perdus vers internet", $"Le ping varie de {N(net.VariationMs)} ms",
+            Preuves = Liste($"{net.PertesPourcent.ToString("0.#", Fr)} % des signaux envoyés vers internet sont restés sans réponse", $"Le ping varie de {N(net.VariationMs)} ms",
                 chezToi ? "Ta box répond déjà mal" : null, "Mesuré vers internet, pas vers le serveur du jeu"),
             Actions = box is null || chezToi
                 ? ["Branche ton PC à la box avec un câble Ethernet.", "Sinon, rapproche-toi de la box et passe en Wi-Fi 5 GHz.", "Arrête les téléchargements en cours, puis refais le test."]
@@ -144,7 +144,7 @@ public sealed class Moteur
     private static Verdict Insuffisant(StatsImages s, double min) => new()
     {
         Cause = Cause.DonneesInsuffisantes, Titre = "Il manque des données pour conclure.", Confiance = Confiance.Faible,
-        Resume = "On préfère ne rien dire que d'inventer une réponse.",
+        Resume = "On préfère ne rien dire plutôt que d'inventer une réponse.",
         Preuves = [$"{N(s.DureeSecondes)} s de jeu mesurées, il en faut au moins {N(min)}"],
         Actions = ["Relance le test et reste dans le jeu jusqu'au deuxième son."],
     };
@@ -161,9 +161,9 @@ public sealed class Moteur
         {
             Cause = Cause.SansCauseClaire, Confiance = Confiance.Faible,
             Titre = saccades ? "Le jeu saccade, mais on n'est pas sûr de la raison." : "Le jeu est trop lent, mais on n'est pas sûr de la raison.",
-            Resume = mesureManquante ? "Certaines mesures manquent sur ce PC." : haut.Count > 0 ? "On a une piste, mais elle ne suffit pas à l'expliquer." : "Rien n'est saturé. Ça peut venir du jeu lui-même.",
+            Resume = mesureManquante ? "Certaines mesures manquent sur ce PC." : haut.Count > 0 ? "On a une piste, mais elle ne suffit pas à l'expliquer." : "Rien n'est à fond. Ça peut venir du jeu lui-même.",
             Preuves = [saccades ? Saccades(s) : $"{N(s.FpsMoyen)} FPS en moyenne pour un objectif de {m.ObjectifFps}",
-                haut.Count > 0 ? "À surveiller : " + string.Join(", ", haut) : mesureManquante ? "Carte ou processeur non mesuré" : "Carte, processeur et mémoire ne sont pas saturés"],
+                haut.Count > 0 ? "À surveiller : " + string.Join(", ", haut) : mesureManquante ? "Carte ou processeur non mesuré" : "Carte graphique, processeur et mémoire ne sont pas à fond"],
             Actions = ["Ferme les applis en fond, puis refais le test.", "Désactive les options de ta carte graphique (génération d'images, anti-lag), puis refais le test.",
                 "Vérifie si d'autres joueurs ont le même souci : ça peut venir du jeu."],
         };
@@ -192,7 +192,7 @@ public sealed class Moteur
 
     private static SerieMesure Serie(Mesures m, Func<Releve, double?> f)
     {
-        var l = m.Releves.Select(f).Where(x => x.HasValue).Select(x => x!.Value).ToList();
+        var l = m.Releves.Select(f).Where(x => x is >= 0 and < double.PositiveInfinity).Select(x => x!.Value).ToList();
         return new(l.Count == 0 ? null : l.Average(), l);
     }
 

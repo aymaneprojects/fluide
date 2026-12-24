@@ -27,7 +27,7 @@ VIAddVersionKey /LANG=1036 "LegalCopyright" "Fluide"
 !define MUI_WELCOMEFINISHPAGE_BITMAP "bandeau.bmp"
 !define MUI_ABORTWARNING
 !define MUI_WELCOMEPAGE_TITLE "Installer Fluide"
-!define MUI_WELCOMEPAGE_TEXT "Joue une minute. On te dit ce qui coince.$\r$\n$\r$\nFluide ne modifie ni tes jeux ni Windows, et tes tests restent sur ton PC.$\r$\n$\r$\nC'est une version d'essai : elle n'a pas encore été testée avec tous les anti-triches.$\r$\n$\r$\nClique sur Installer pour continuer."
+!define MUI_WELCOMEPAGE_TEXT "Joue une minute. On te dit ce qui coince.$\r$\n$\r$\nFluide ne touche pas à tes jeux, ne change rien sans ton accord, et tes tests restent sur ton PC.$\r$\n$\r$\nC'est une version d'essai : elle n'a pas encore été testée avec tous les anti-triches.$\r$\n$\r$\nClique sur Installer pour continuer."
 !define MUI_FINISHPAGE_TITLE "Fluide est installé"
 !define MUI_FINISHPAGE_TEXT "Ouvre Fluide, lance ton jeu, puis fais un test de 60 secondes."
 !define MUI_FINISHPAGE_RUN
@@ -112,15 +112,37 @@ SectionEnd
 Section "Uninstall"
   Call un.AttendreFermeture
   SetShellVarContext all
+  ; Après un plantage, Fluide est le seul à savoir remettre le mode d'alimentation.
+  ExecWait '"$INSTDIR\Fluide.exe" --remettre'
   Delete "$SMPROGRAMS\Fluide.lnk"
   Delete "$DESKTOP\Fluide.lnk"
   ; Seulement nos fichiers, listés à la construction : jamais un effacement de dossier entier.
   !include "${LISTE}"
+  Delete "$INSTDIR\maj\Fluide-Installation-*.exe"
+  RMDir "$INSTDIR\maj"
   Delete "$INSTDIR\Desinstaller.exe"
   RMDir "$INSTDIR"
   DeleteRegKey HKLM "${CLE}"
   SetShellVarContext current
+  DeleteRegValue HKCU "Software\Microsoft\Windows\CurrentVersion\Run" "Fluide"
+  DeleteRegKey HKCU "Software\Fluide"
   MessageBox MB_YESNO|MB_ICONQUESTION|MB_DEFBUTTON2 "Supprimer aussi tes tests enregistrés ?" /SD IDNO IDNO garder
-    RMDir /r "$LOCALAPPDATA\Fluide"
+    ; Seulement nos fichiers, et jamais à travers un lien vers un autre dossier.
+    StrCpy $2 "$LOCALAPPDATA\Fluide"
+    ${GetFileAttributes} "$2" "REPARSE_POINT" $0
+    StrCmp $0 1 garder
+    ${GetFileAttributes} "$2\tests" "REPARSE_POINT" $0
+    StrCmp $0 1 +4
+      Delete "$2\tests\*.json"
+      Delete "$2\tests\*.tmp"
+      RMDir "$2\tests"
+    ${GetFileAttributes} "$2\maj" "REPARSE_POINT" $0
+    StrCmp $0 1 +3
+      Delete "$2\maj\Fluide-Installation-*.exe"
+      RMDir "$2\maj"
+    Delete "$2\reglages.json"
+    Delete "$2\reglages.json.tmp"
+    Delete "$2\erreurs.log"
+    RMDir "$2"
   garder:
 SectionEnd

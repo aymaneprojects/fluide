@@ -59,6 +59,9 @@ internal static class Captures
             f.OngletApplis.IsChecked = true;
             f.MontrerApplis([new("Appli de diffusion", "a", 9.2, 912, false, []), new("Navigateur", "b", 3.1, 2310, false, []), new("Messagerie", "c", .2, 340, false, [])]);
             Prendre(f, dossier, "9-applis");
+            f.OngletAuto.IsChecked = true;
+            f.AutoTest.IsChecked = f.AutoSante.IsChecked = true;
+            Prendre(f, dossier, "11-auto");
             f.OngletPc.IsChecked = true;
             f.MontrerPc(new([new("Processeur", "Processeur d'exemple, 6 cœurs", Niveau.Info), new("Barrettes de RAM", "2 barrettes, 16 Go au total", Niveau.Bon),
                 new("Vitesse de la RAM", "2133 MT/s (prévue pour 3200)", Niveau.ACorriger, "Ta RAM tourne moins vite que prévu. Cherche le réglage XMP, DOCP ou EXPO dans le BIOS."),

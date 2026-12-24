@@ -14,6 +14,7 @@ internal enum Fermeture { Fermee, EncoreOuverte, Refusee }
 internal sealed class ApplisEnFond
 {
     private static readonly string DossierWindows = Environment.GetFolderPath(Environment.SpecialFolder.Windows);
+    private static readonly int Session = MaSession();
     private readonly Dictionary<int, (long Creation, long Travail)> _avant = new();
     private readonly Dictionary<string, string> _noms = new(StringComparer.OrdinalIgnoreCase);
     private double _instant;
@@ -29,7 +30,7 @@ internal sealed class ApplisEnFond
         foreach (var p in Process.GetProcesses())
             using (p)
             {
-                if (p.Id <= 4) continue;
+                if (p.Id <= 4 || p.SessionId != Session) continue;
                 var chemin = Natif.Chemin(p.Id);
                 double cpu = 0;
                 if (Natif.Temps(p.Id) is { } n)
@@ -74,7 +75,8 @@ internal sealed class ApplisEnFond
         {
             // On revérifie : le numéro a pu être repris par un autre programme entre-temps.
             if (Processus.EstProtege(a.Executable, Natif.Chemin(pid), DossierWindows, jeux)) { refus = true; continue; }
-            if (forcer) refus |= !Natif.AvecProcessus(pid, h => Natif.TerminateProcess(h, 1), Natif.Terminer) && Natif.EstVivant(pid);
+            // Même ouverture pour vérifier et couper : le numéro ne peut pas changer de main entre les deux.
+            if (forcer) refus |= !Natif.AvecProcessus(pid, h => !Processus.EstProtege(a.Executable, Natif.CheminDe(h), DossierWindows, jeux) && Natif.TerminateProcess(h, 1), Natif.Terminer | Natif.InfoLimitee) && Natif.EstVivant(pid);
             else
                 try { using var p = Process.GetProcessById(pid); p.CloseMainWindow(); }
                 catch (Exception e) when (e is ArgumentException or InvalidOperationException) { }
@@ -83,10 +85,13 @@ internal sealed class ApplisEnFond
         return Vivants(a).Count == 0 ? Fermeture.Fermee : refus ? Fermeture.Refusee : Fermeture.EncoreOuverte;
     }
 
+    /// <summary>Les applis d'un autre compte ouvert sur le PC ne nous regardent pas.</summary>
+    private static int MaSession() { using var p = Process.GetCurrentProcess(); return p.SessionId; }
+
     private static List<int> Vivants(Appli a)
     {
         var l = Process.GetProcessesByName(a.Executable);
-        var ids = l.Select(p => p.Id).ToList();
+        var ids = l.Where(p => p.SessionId == Session).Select(p => p.Id).ToList();
         foreach (var p in l) p.Dispose();
         return ids;
     }

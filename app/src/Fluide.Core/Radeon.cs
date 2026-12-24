@@ -32,10 +32,11 @@ public static class LecteurRadeon
                 nom ??= Texte(a, ClesNom);
                 exe ??= Texte(a, ClesExe, t => t.EndsWith(".exe", StringComparison.OrdinalIgnoreCase));
             }
-            exe = exe?.Split('\\', '/').Last();
             var cle = exe ?? nom;
+            exe = exe?.Split('\\', '/').Last();
             if (cle is null) continue;
-            res[cle] = new(nom ?? exe!, exe, fg, sr);
+            res.TryGetValue(cle, out var deja);
+            res[cle] = new(nom ?? exe!, exe, fg ?? deja?.GenerationImages, sr ?? deja?.SuperResolution);
         }
         return res.Values.OrderBy(p => p.Jeu, StringComparer.CurrentCultureIgnoreCase).ToList();
     }

@@ -62,8 +62,10 @@ internal static class Natif
     [DllImport("kernel32.dll", SetLastError = true)] public static extern bool TerminateProcess(IntPtr h, uint code);
     [DllImport("kernel32.dll")] public static extern bool GlobalMemoryStatusEx(ref EtatMemoire m);
     [DllImport("powrprof.dll")] public static extern uint PowerGetActiveScheme(IntPtr racine, out IntPtr guid);
+    [DllImport("powrprof.dll")] public static extern uint PowerSetActiveScheme(IntPtr racine, ref Guid plan);
     [DllImport("powrprof.dll")] public static extern uint PowerGetEffectiveOverlayScheme(out Guid g);
     [DllImport("iphlpapi.dll")] public static extern uint GetBestInterface(uint adresse, out uint index);
+    [DllImport("kernel32.dll")] public static extern ulong GetTickCount64();
     [DllImport("kernel32.dll")] public static extern IntPtr LocalFree(IntPtr p);
 
     public static T? AvecProcessus<T>(int pid, Func<IntPtr, T?> f, uint droits = InfoLimitee)
@@ -73,12 +75,20 @@ internal static class Natif
         try { return f(h); } finally { CloseHandle(h); }
     }
 
-    public static string? Chemin(int pid) => AvecProcessus(pid, h =>
+    public static string? Chemin(int pid) => AvecProcessus(pid, CheminDe);
+
+    public static string? CheminDe(IntPtr h)
     {
         var s = new StringBuilder(1024);
         var n = s.Capacity;
         return QueryFullProcessImageName(h, 0, s, ref n) ? s.ToString() : null;
-    });
+    }
+
+    public static Guid? PlanActif()
+    {
+        if (PowerGetActiveScheme(IntPtr.Zero, out var p) != 0) return null;
+        try { return Marshal.PtrToStructure<Guid>(p); } finally { LocalFree(p); }
+    }
 
     public static bool EstVivant(int pid) => AvecProcessus(pid, h => GetExitCodeProcess(h, out var c) && c == 259);
 

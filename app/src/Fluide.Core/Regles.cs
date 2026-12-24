@@ -38,7 +38,7 @@ public sealed record Regles
         try
         {
             var r = JsonConvert.DeserializeObject<Regles>(File.ReadAllText(chemin));
-            return r is { SaccadeMs: > 0, SaccadeFoisMediane: >= 1, ImagesMinimum: > 0 } ? r : ParDefaut;
+            return r is { SaccadeMs: > 0, SaccadeFoisMediane: >= 1, ImagesMinimum: > 0, DureeMinimumSecondes: > 0 } ? r : ParDefaut;
         }
         catch (Exception e) when (e is IOException or UnauthorizedAccessException or JsonException) { return ParDefaut; }
     }
