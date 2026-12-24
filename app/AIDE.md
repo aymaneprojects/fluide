@@ -4,7 +4,7 @@ Fluide te dit pourquoi ton jeu lag, et quoi essayer d'abord. Version 0.3.1 pour 
 
 ## Installer
 
-1. Télécharge le fichier `Fluide-Installation` depuis le [GitHub de Fluide](https://github.com/aymaneprojects/fluide/actions/workflows/windows.yml) (il faut un compte). Ouvre l'essai réussi le plus récent, puis télécharge « fluide » en bas de la page.
+1. Ouvre la [page de téléchargement](https://github.com/aymaneprojects/fluide/releases) et prends le fichier `Fluide-Installation` le plus récent. Si la page est vide, aucune version n'est encore sortie.
 2. Double-clique dessus. Si Windows le bloque, va voir les questions fréquentes.
 3. Accepte la demande de Windows, puis clique sur **Installer**.
 
