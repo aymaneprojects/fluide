@@ -46,7 +46,7 @@ internal static class Telechargement
             using var s = File.Create(f);
             var bloc = new byte[81920];
             long total = 0;
-            for (int n; (n = await entree.ReadAsync(bloc, 0, bloc.Length)) > 0;)
+            for (int n; (n = await Lire(entree, bloc)) > 0;)
             {
                 if ((total += n) > v.Taille) throw new InvalidDataException("Fichier plus gros que prévu");
                 await s.WriteAsync(bloc, 0, n);
@@ -59,5 +59,18 @@ internal static class Telechargement
             if (BitConverter.ToString(sha.ComputeHash(verrou)).Replace("-", "").ToLowerInvariant() != v.Sha256)
                 throw new InvalidDataException("Empreinte différente");
         Process.Start(new ProcessStartInfo(f) { UseShellExecute = !eleve, WorkingDirectory = maj })?.Dispose();
+    }
+
+    /// <summary>Le délai de HttpClient ne couvre pas la lecture du fichier : sans ceci, un Wi-Fi coupé la bloquerait pour toujours.</summary>
+    private static async Task<int> Lire(Stream entree, byte[] bloc)
+    {
+        try
+        {
+            var lecture = entree.ReadAsync(bloc, 0, bloc.Length);
+            if (await Task.WhenAny(lecture, Task.Delay(TimeSpan.FromSeconds(30))) == lecture) return await lecture;
+            _ = lecture.ContinueWith(t => t.Exception, TaskContinuationOptions.OnlyOnFaulted); // abandonnée : son erreur ne compte plus
+        }
+        catch (IOException e) { throw new HttpRequestException("Téléchargement coupé", e); }
+        throw new HttpRequestException("Plus rien reçu depuis 30 secondes");
     }
 }

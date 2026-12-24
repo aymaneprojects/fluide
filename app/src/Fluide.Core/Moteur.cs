@@ -61,7 +61,7 @@ public sealed class Moteur
 
         // Une limite volontaire donne des images très régulières. Un cœur à fond peut faire pareil : sans V-Sync, on n'accuse pas un réglage.
         var coeurPlein = coeur.Typique >= _r.CoeurPourcent;
-        var regulier = fpsBas && s.Regularite >= _r.RegulariteMinimum && !(carte.Typique >= _r.CartePourcent)
+        var regulier = habituel < plancher && s.Regularite >= _r.RegulariteMinimum && !(carte.Typique >= _r.CartePourcent)
             && (m.SynchroVerticale == true || !(coeurPlein || total.Typique >= _r.ProcesseurTotalPourcent));
         var connue = regulier ? CadenceConnue(habituel, m.FrequenceEcran) : null;
         // Cadence inhabituelle (72, 90, 120…) : seulement si la carte a clairement de la marge, et sans être aussi sûr.
@@ -114,6 +114,16 @@ public sealed class Moteur
                     "Baisse la distance d'affichage et la densité de foule.", "Refais le test pour vérifier."],
             });
         }
+
+        // Cadence habituelle bonne, moyenne basse : le jeu n'a ralenti qu'une partie du temps.
+        if (!saccades && fpsBas && habituel >= plancher && trouves.Count == 0)
+            trouves.Add(new()
+            {
+                Cause = Cause.SansCauseClaire, Titre = "Le jeu a ralenti seulement par moments.", Confiance = Confiance.Faible,
+                Resume = "C'est peut-être un chargement, ou un passage plus lourd.",
+                Preuves = [$"{N(habituel)} FPS la plupart du temps, pour un objectif de {m.ObjectifFps}", $"{N(s.FpsMoyen)} FPS en moyenne, à cause des passages lents"],
+                Actions = ["Refais le test en pleine partie, sans écran de chargement.", "Si ça ralentit toujours au même endroit, fais le test à cet endroit."],
+            });
 
         if (probleme && trouves.Count == 0) trouves.Add(SansCause(saccades, symptome, carte.Typique, coeur.Typique, vram.Typique, ram.Typique));
         // Le réseau n'explique ni des images en retard ni des FPS trop bas : il passe alors en second.

@@ -356,6 +356,26 @@ public class Tests
     [Fact] public void UneCarteTresChargeeEstSignalee() =>
         Assert.Contains(Analyser(Partie(55, Calme with { Carte = 93.7 })).Principal.Preuves, p => p.Contains("carte graphique à 94 %"));
 
+    [Theory] [InlineData(117, 110, 144, 24, 600)] [InlineData(60, 60, 60, 33.3, 300)]
+    public void UnChargementNEstPasUneLimiteDeFps(int fps, int objectif, int ecran, double lente, int nombre)
+    {
+        var p = Partie(fps, Calme with { Carte = 60 }, bruit: .02, objectif: objectif, ecran: ecran, secondes: 52);
+        var v = Analyser(p with { Images = p.Images.Concat(Enumerable.Repeat(lente, nombre)).ToList() }).Principal;
+        Assert.Equal(Cause.SansCauseClaire, v.Cause);
+        Assert.Contains("par moments", v.Titre);
+    }
+
+    [Fact] public void LePcRebrancheRepasseEnPerformances()
+    {
+        var a = new Automate();
+        List<Ordre> Jouer(int de, int a2) => Enumerable.Range(de, a2 - de).SelectMany(i => a.Tour(7, true, false, false, false, i * 1000.0)).ToList();
+        Assert.Contains(Ordre.Performances, Jouer(0, 30));
+        Assert.DoesNotContain(Ordre.Performances, Jouer(30, 60));
+        a.RedemanderPerformances();
+        Assert.Equal([Ordre.Performances], Jouer(60, 90));
+        Assert.Equal([Ordre.Remettre], a.Tour(0, false, false, false, false, 90000));
+    }
+
     [Fact] public void LeHasardNEstPasUneAmelioration()
     {
         // Même jeu, mêmes réglages : seul le hasard décide du nombre de saccades.

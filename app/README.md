@@ -27,7 +27,7 @@ Pour aller plus loin, automatisations comprises : [AIDE.md](AIDE.md).
 
 | Quoi | État |
 |---|---|
-| Règles de diagnostic, comparaison, protections | 125 tests automatiques |
+| Règles de diagnostic, comparaison, protections | 128 tests automatiques |
 | Installer, ouvrir, fermer, désinstaller | Testé à chaque changement sur Windows Server (GitHub) |
 | Justesse des FPS, 1 % bas et saccades | Moins de 0,1 % d'écart de FPS avec PresentMon 2.3.1 et avec la vérité, sur **un faux jeu** Direct3D 11 |
 | Coût | Moins de 1 % du processeur. 57 Mo de RAM sans la fenêtre, 86 Mo avec |

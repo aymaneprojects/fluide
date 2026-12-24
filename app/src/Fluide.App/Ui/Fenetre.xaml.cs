@@ -19,7 +19,8 @@ public partial class Fenetre : Window
     private readonly Sonde? _sonde;
     private readonly Automatismes? _auto;
     private readonly Automate _automate = new();
-    private readonly DispatcherTimer _tourSante = new() { Interval = TimeSpan.FromHours(6) };
+    private readonly DispatcherTimer _tourSante = new() { Interval = TimeSpan.FromHours(6) }, _tourMaj = new() { Interval = TimeSpan.FromHours(1) };
+    private bool _surBatterie;
     private volatile bool _testAuto;
     private readonly Magasin _magasin;
     private readonly Regles _regles;
@@ -51,6 +52,8 @@ public partial class Fenetre : Window
             + "Fluide n'est ni affilié à AMD, NVIDIA, Intel ou aux éditeurs de jeux, ni approuvé par eux.";
         _tourApplis.Tick += async (_, _) => await ChargerApplis();
         _tourSante.Tick += async (_, _) => await VerifierSante();
+        // Internet n'est pas toujours prêt à l'ouverture, et un PC mis en veille ne rouvre jamais Fluide.
+        _tourMaj.Tick += async (_, _) => await ChercherSiBesoin();
         _pret = true;
         Afficher(_etat);
         MontrerAuto();
@@ -64,7 +67,7 @@ public partial class Fenetre : Window
             Loaded += async (_, _) => await AuDemarrage();
         }
         SourceInitialized += (_, _) => PreparerFenetre();
-        Closed += (_, _) => { Natif.UnregisterHotKey(new WindowInteropHelper(this).Handle, 1); _tourApplis.Stop(); _tourSante.Stop(); };
+        Closed += (_, _) => { Natif.UnregisterHotKey(new WindowInteropHelper(this).Handle, 1); _tourApplis.Stop(); _tourSante.Stop(); _tourMaj.Stop(); };
     }
 
     private void Poster(Action a) => Dispatcher.BeginInvoke(DispatcherPriority.Normal, a);
@@ -186,6 +189,15 @@ public partial class Fenetre : Window
                 ChoixJeu.Items.Add(new LigneJeu(p.Id, Path.GetFileName(c), Sonde.NomDuJeu(c)));
             }
         ChoixJeu.SelectedItem = actuel;
+        _majJeu = false;
+    }
+
+    /// <summary>Liste fermée : il ne reste que le jeu choisi, sinon un coup de molette pourrait l'exclure.</summary>
+    private void FermerChoixJeu(object? o, EventArgs a)
+    {
+        _majJeu = true;
+        for (var i = ChoixJeu.Items.Count - 1; i >= 0; i--)
+            if (!Equals(ChoixJeu.Items[i], ChoixJeu.SelectedItem)) ChoixJeu.Items.RemoveAt(i);
         _majJeu = false;
     }
 
@@ -405,7 +417,9 @@ public partial class Fenetre : Window
         AutoMaj.IsChecked = _reglages.ChercherMaj;
         AutoWindows.IsChecked = _auto is not null && Automatismes.AvecWindows;
         // Droits donnés par un autre compte : on réglerait l'ouverture de ce compte-là, pas celle du joueur.
-        AutoWindows.IsEnabled = Journal.CompteDuJoueur;
+        // Pareil pour le mode performances : après un plantage, il serait remis chez l'autre compte.
+        AutoWindows.IsEnabled = AutoPerf.IsEnabled = Journal.CompteDuJoueur;
+        AideAutreCompte.Visibility = Voir(!Journal.CompteDuJoueur);
         var l = _reglages.AFermer;
         ListeAFermer.Text = l.Count == 0 ? "Aucune appli choisie." : string.Join(", ", l);
         BoutonVider.Visibility = Voir(l.Count > 0);
@@ -434,18 +448,28 @@ public partial class Fenetre : Window
     private async void Automatiser(Etat e)
     {
         if (_auto is null) return;
-        if (_auto.PerformancesActives && Automatismes.SurBatterie) _auto.Remettre();
+        var batterie = Automatismes.SurBatterie;
+        if (_auto.PerformancesActives && batterie) _auto.Remettre();
+        if (_surBatterie && !batterie) _automate.RedemanderPerformances(); // rebranché en pleine partie
+        _surBatterie = batterie;
         foreach (var ordre in _automate.Tour(e.Jeu is { Sur: true } j ? j.Pid : 0, e.AuPremierPlan, e.FpsActifs, e.Test != PhaseTest.Aucun, _reglages.TestAuto, Horloge.Ms))
             if (ordre == Ordre.Remettre) _auto.Remettre();
             else if (ordre == Ordre.Tester) { _testAuto = true; _sonde?.LancerTest(); }
             else if (ordre == Ordre.FermerApplis) await _auto.FermerApplis(_reglages.AFermer, JeuxProteges());
-            else if (_reglages.ModePerformances) _auto.PasserEnPerformances();
+            else if (_reglages.ModePerformances && Journal.CompteDuJoueur) _auto.PasserEnPerformances();
     }
 
     private async Task AuDemarrage()
     {
         if (_reglages.SurveillerSante) _ = VerifierSante();
-        if (_reglages.ChercherMaj && Math.Abs((DateTime.UtcNow - _reglages.DerniereRechercheUtc).TotalHours) >= 24) await Chercher(false);
+        _tourMaj.Start();
+        await ChercherSiBesoin();
+    }
+
+    private async Task ChercherSiBesoin()
+    {
+        if (!_reglages.ChercherMaj || _etat.Jeu is not null || !BoutonMaj.IsEnabled || Voile.Visibility == Visibility.Visible) return;
+        if (Math.Abs((DateTime.UtcNow - _reglages.DerniereRechercheUtc).TotalHours) >= 24) await Chercher(false);
     }
 
     private async Task VerifierSante()
@@ -470,7 +494,7 @@ public partial class Fenetre : Window
             if (v is null) { EtatMaj.Text = "Aucune version publiée pour l'instant."; return; }
             if (!MiseAJour.PlusRecente(v, moi)) { EtatMaj.Text = $"Tu as la dernière version, {moi.ToString(3)}."; return; }
             EtatMaj.Text = $"La version {v.Version} est disponible.";
-            if (!demande && _etat.Jeu is not null) return; // pas de question en pleine partie
+            if (!demande && (_etat.Jeu is not null || Voile.Visibility == Visibility.Visible)) return; // pas de question en pleine partie, ni par-dessus une autre
             if (!await Demander($"Fluide {v.Version} est disponible", $"Tu as la version {moi.ToString(3)}. On télécharge {(v.Taille / 1048576.0).ToString("0.0", Fr)} Mo depuis GitHub, on vérifie le fichier, puis l'installateur s'ouvre et Fluide se ferme.", "Mettre à jour", "Plus tard")) return;
             await Telechargement.Installer(v, _magasin.Dossier, p => Poster(() => EtatMaj.Text = $"Téléchargement : {p} %"));
             Application.Current.Shutdown();

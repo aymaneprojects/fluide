@@ -30,7 +30,7 @@
         <Grid.RowDefinitions><RowDefinition Height="Auto"/><RowDefinition Height="Auto"/><RowDefinition Height="*" MinHeight="60"/><RowDefinition Height="Auto"/><RowDefinition Height="Auto"/><RowDefinition Height="Auto"/></Grid.RowDefinitions>
         <StackPanel Orientation="Horizontal">
           <TextBlock Text="Jeu" Style="{StaticResource Discret}" VerticalAlignment="Center" Margin="0,0,10,0"/>
-          <ComboBox x:Name="ChoixJeu" Width="260" DropDownOpened="OuvrirChoixJeu" SelectionChanged="JeuChoisi" AutomationProperties.Name="Jeu mesuré"/>
+          <ComboBox x:Name="ChoixJeu" Width="260" DropDownOpened="OuvrirChoixJeu" DropDownClosed="FermerChoixJeu" SelectionChanged="JeuChoisi" AutomationProperties.Name="Jeu mesuré"/>
           <TextBlock Text="Objectif" Style="{StaticResource Discret}" VerticalAlignment="Center" Margin="24,0,10,0"/>
           <ComboBox x:Name="ChoixObjectif" Width="120" SelectionChanged="ObjectifChoisi" AutomationProperties.Name="Objectif de FPS"/>
           <TextBlock x:Name="EtatAuto" Foreground="{StaticResource Lagon}" VerticalAlignment="Center" Margin="24,0,0,0"/>
@@ -195,6 +195,7 @@
         <StackPanel Margin="36,28,36,24">
           <TextBlock Text="AUTO" Style="{StaticResource Page}"/>
           <TextBlock Style="{StaticResource Discret}" MaxWidth="760" HorizontalAlignment="Left" Margin="0,6,0,14" Text="Tout est éteint tant que tu ne l'allumes pas, et Fluide n'agit que pour un jeu dont il est sûr. Sinon, choisis « … est bien un jeu » dans la liste de l'onglet EN DIRECT."/>
+          <TextBlock x:Name="AideAutreCompte" Visibility="Collapsed" MaxWidth="760" HorizontalAlignment="Left" Margin="0,0,0,14" Text="Windows a utilisé un autre compte pour mesurer les FPS. Le mode performances et « Ouvrir avec Windows » ne sont pas disponibles comme ça."/>
           <UniformGrid Rows="1" Margin="-6,0">
             <ui:CoinCoupe Margin="6" Coupe="14" Fond="{StaticResource Ardoise}" Bord="{StaticResource Brume}" Marge="20,16,20,18"><StackPanel>
               <DockPanel><CheckBox x:Name="AutoPerf" DockPanel.Dock="Right" Style="{StaticResource Bascule}" Click="ReglerAuto" VerticalAlignment="Top" AutomationProperties.Name="MODE PERFORMANCES"/><StackPanel Orientation="Horizontal"><ui:Icone Trace="{StaticResource IFusee}" Taille="22" Couleur="{StaticResource Lagon}" Margin="0,0,12,0" VerticalAlignment="Center"/><TextBlock Text="MODE PERFORMANCES" Style="{StaticResource Titre}" FontSize="17"/></StackPanel></DockPanel>
